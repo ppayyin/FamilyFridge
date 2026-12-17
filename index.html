@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F8F7F4">
 <title>我家冰箱｜R-SF62NJ 食材效期管理</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="我家冰箱">
 <style>
 /* =========================================================
    設計變數
@@ -430,10 +437,44 @@ details.sh-edit[open] summary::after{content:'▴'}
 .toast.warn{background:#7a3b12}
 .toast.out{opacity:0;transform:translateY(8px)}
 
+/* 登入閘門 */
+body.gated .app-head,body.gated main,body.gated .bottom-nav{display:none!important}
+.gate{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);overflow-y:auto}
+.gate-card{width:100%;max-width:380px;background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:28px 22px;text-align:center}
+.gate-logo img{border-radius:22px;box-shadow:var(--shadow);display:inline-block}
+.gate-card h1{margin:12px 0 2px;font-size:22px}
+.gate-sub{margin:0 0 18px;color:var(--muted);font-size:13px}
+.gate-msg{font-size:15px;font-weight:700;margin:0 0 14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.gate-note{font-size:12.5px;color:var(--muted);margin:12px 0}
+.gate-email{font-family:ui-monospace,Consolas,monospace;background:#f4f1ea;border-radius:10px;padding:10px;margin-bottom:8px;word-break:break-all;user-select:all;-webkit-user-select:all}
+.gbtn{display:flex!important;align-items:center;justify-content:center;gap:10px;border-color:#dadce0}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid #e3ded4;border-top-color:var(--accent);animation:spin 1s linear infinite;display:inline-block;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* 帳號與同步狀態 */
+.me{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.me-role{min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700}
+.adm{font-size:11px;background:#efe6ff;color:#5b3aa6;border-radius:999px;padding:2px 8px;font-weight:700;vertical-align:middle}
+.sync{font-size:12px;border-radius:999px;padding:4px 10px;font-weight:700;background:#eef1f4;color:var(--ink2)}
+.sync.s-ok{background:var(--fresh-bg);color:var(--fresh)}
+.sync.s-pend{background:var(--soon-bg);color:var(--soon)}
+.sync.s-off{background:#ececec;color:#555}
+/* 家庭成員 */
+.mlist{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.mrow{display:flex;align-items:center;gap:8px;background:#f8f6f2;border-radius:12px;padding:6px 6px 6px 10px}
+.m-emo{font-size:22px;flex-shrink:0}
+.m-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.m-main small{color:var(--muted);font-size:12px;word-break:break-all}
+.mrow select,.mform select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;background:#fff}
+.mform{display:grid;grid-template-columns:1fr auto;gap:8px}
+.mform input{grid-column:1/-1;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:#fff}
+.mform input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+#histMore{margin:0 0 10px}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body data-view="fridge" data-panel="add">
+<div id="gate" class="gate" hidden><div class="gate-card" id="gateCard"></div></div>
 
 <header class="app-head">
   <div class="brand">
@@ -496,6 +537,7 @@ details.sh-edit[open] summary::after{content:'▴'}
 <div id="toasts" aria-live="polite"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <datalist id="unitList"><option value="瓶"><option value="顆"><option value="包"><option value="盒"><option value="罐"><option value="把"><option value="個"><option value="片"><option value="條"><option value="袋"><option value="根"><option value="g"><option value="ml"></datalist>
+<script src="firebase-config.js"></script>
 <noscript><p style="padding:16px">此頁面需要啟用 JavaScript 才能使用。</p></noscript>
 
 <script>
@@ -619,46 +661,214 @@ function guessEmoji(name){
 
 /* =========================================================
    3. 儲存層（StorageAdapter 介面）
-   未來接 Firebase / Supabase 時，只需實作同名方法並替換 store 即可。
+   - LocalStorageAdapter：單機模式（沒有 Firebase 設定、直接雙擊檔案開啟，或網址加 ?local=1）
+   - FirestoreAdapter：雲端模式，全家即時同步
+   畫面程式只透過下列方法存取資料，不直接碰 localStorage / Firestore。
    ========================================================= */
 class StorageAdapter {
-  /** @returns {Promise<object|null>} 共用資料（食材、補貨、紀錄） */
-  async loadState(){ throw new Error('loadState 未實作'); }
-  /** @param {object} state */
-  async saveState(state){ throw new Error('saveState 未實作'); }
-  /** 單機偏好（角色、門扇開關），不同步給其他家人 */
-  getPref(key, fallback){ return fallback; }
-  setPref(key, value){}
-  /** 訂閱遠端變更；回傳取消訂閱函式 */
-  subscribe(onRemoteChange){ return () => {}; }
-}
-
-class LocalStorageAdapter extends StorageAdapter {
-  constructor(ns = 'rsf62nj'){ super(); this.ns = ns; this.key = ns + '.state.v1'; }
-  async loadState(){
-    try { const raw = localStorage.getItem(this.key); return raw ? JSON.parse(raw) : null; }
-    catch(e){ console.warn('讀取存檔失敗', e); return null; }
-  }
-  async saveState(state){
-    try { localStorage.setItem(this.key, JSON.stringify(state)); return true; }
-    catch(e){ console.error('存檔失敗', e); throw e; }
-  }
+  get isCloud(){ return false; }
+  async init(){}
+  /** 訂閱資料：handlers.onData(data, info)、handlers.onError(err)；回傳取消訂閱函式 */
+  subscribe(handlers){ return () => {}; }
+  /** 寫入變更：changes = {items:[], shopping:[], history:[]}；fullState 供「整包儲存」的實作使用 */
+  async saveChanges(changes, fullState){ throw new Error('saveChanges 未實作'); }
+  async saveSettings(settings, fullState){ return this.saveChanges({items:[], shopping:[], history:[]}, fullState); }
+  /** 以 state 取代全部資料（匯入覆蓋、載入示範、清空） */
+  async replaceAll(state){ throw new Error('replaceAll 未實作'); }
+  /** 寫入多筆但不刪除（匯入合併） */
+  async writeAll(state){ return this.replaceAll(state); }
+  /** 取得完整資料（含已刪除與全部紀錄），供匯出備份 */
+  async exportAll(currentState){ return currentState; }
+  async loadOlderHistory(lastAt){ return {rows:[], more:false}; }
+  async purge(days, historyLimit){ return 0; }
+  /** 單機偏好（門扇開關、提醒收合等），不會同步給其他家人 */
   getPref(key, fallback){
-    try { const v = localStorage.getItem(this.ns + '.pref.' + key); return v == null ? fallback : JSON.parse(v); }
+    try { const v = localStorage.getItem('rsf62nj.pref.' + key); return v == null ? fallback : JSON.parse(v); }
     catch(e){ return fallback; }
   }
   setPref(key, value){
-    try { localStorage.setItem(this.ns + '.pref.' + key, JSON.stringify(value)); } catch(e){}
-  }
-  /* 同一台裝置的其他分頁有變更時同步（示範未來即時同步的介面） */
-  subscribe(cb){
-    const h = e => { if(e.key === this.key && e.newValue){ try { cb(JSON.parse(e.newValue)); } catch(_){} } };
-    window.addEventListener('storage', h);
-    return () => window.removeEventListener('storage', h);
+    try { localStorage.setItem('rsf62nj.pref.' + key, JSON.stringify(value)); } catch(e){}
   }
 }
 
-const store = new LocalStorageAdapter();
+class LocalStorageAdapter extends StorageAdapter {
+  constructor(){ super(); this.key = 'rsf62nj.state.v1'; }
+  _read(){
+    try { const raw = localStorage.getItem(this.key); return raw ? JSON.parse(raw) : null; }
+    catch(e){ console.warn('讀取存檔失敗', e); return null; }
+  }
+  _write(state){ localStorage.setItem(this.key, JSON.stringify(state)); }
+  subscribe(h){
+    let data = this._read();
+    if(!data){ data = seedState(); try { this._write(data); } catch(e){} }
+    h.onData(data, {initial:true});
+    // 同一台裝置的其他分頁有變更時同步
+    const fn = e => { if(e.key === this.key && e.newValue){ try { h.onData(JSON.parse(e.newValue), {remoteTab:true}); } catch(_){} } };
+    window.addEventListener('storage', fn);
+    return () => window.removeEventListener('storage', fn);
+  }
+  stop(){}
+  async saveChanges(changes, full){ this._write(full); }
+  async saveSettings(settings, full){ this._write(full); }
+  async replaceAll(state){ this._write(state); }
+  async writeAll(state){ this._write(state); }
+}
+
+const FB_VER = '10.12.2';
+const FB_BASE = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+const HIST_LIVE = 150;   // 即時同步最近幾筆紀錄（更早的按需載入，節省免費額度）
+const HIST_PAGE = 100;
+const BULK = 100;        // 大量寫入時每批筆數
+const clean = o => JSON.parse(JSON.stringify(o));
+
+class FirestoreAdapter extends StorageAdapter {
+  constructor(config){ super(); this.config = config; this.unsubs = []; this.hasMoreHistory = false; }
+  get isCloud(){ return true; }
+  async init(){
+    const [appM, authM, fsM] = await Promise.all([
+      import(FB_BASE + 'firebase-app.js'),
+      import(FB_BASE + 'firebase-auth.js'),
+      import(FB_BASE + 'firebase-firestore.js')
+    ]);
+    this.A = authM; this.F = fsM;
+    this.app = appM.initializeApp(this.config);
+    this.auth = authM.getAuth(this.app);
+    try {
+      // 離線快取：沒網路也能讀寫，恢復連線後自動上傳
+      this.db = fsM.initializeFirestore(this.app, {
+        localCache: fsM.persistentLocalCache({tabManager: fsM.persistentMultipleTabManager()})
+      });
+    } catch(e){
+      console.warn('無法啟用離線快取，改用一般模式', e);
+      this.db = fsM.getFirestore(this.app);
+    }
+  }
+  onAuth(cb){ return this.A.onAuthStateChanged(this.auth, cb); }
+  async signIn(){
+    const p = new this.A.GoogleAuthProvider();
+    p.setCustomParameters({prompt:'select_account'});
+    try { await this.A.signInWithPopup(this.auth, p); }
+    catch(e){
+      if(e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment'){
+        await this.A.signInWithRedirect(this.auth, p); return;
+      }
+      throw e;
+    }
+  }
+  async signOut(){ this.stop(); await this.A.signOut(this.auth); }
+  stop(){ this.unsubs.forEach(u => { try { u(); } catch(_){} }); this.unsubs = []; }
+  col(n){ return this.F.collection(this.db, n); }
+  ref(n, id){ return this.F.doc(this.db, n, id); }
+  async getMember(email){
+    const s = await this.F.getDoc(this.ref('members', email));
+    return s.exists() ? s.data() : null;
+  }
+  subscribe(h){
+    const F = this.F, opt = {includeMetadataChanges:true};
+    const st = {items:null, shopping:null, history:null, settings:{}};
+    const meta = {items:{}, shopping:{}, history:{}};
+    let histSynced = false;
+    const emit = extra => {
+      if(!st.items || !st.shopping || !st.history) return;
+      const m = Object.values(meta);
+      h.onData({items:st.items, shopping:st.shopping, history:st.history, settings:st.settings},
+        Object.assign({pending:m.some(x => x.hasPendingWrites), fromCache:m.some(x => x.fromCache)}, extra));
+    };
+    const err = e => h.onError && h.onError(e);
+    const liveCol = name => F.onSnapshot(F.query(this.col(name), F.where('deleted', '==', false)), opt, s => {
+      st[name] = s.docs.map(d => d.data()); meta[name] = s.metadata; emit({});
+    }, err);
+    this.unsubs.push(liveCol('items'), liveCol('shopping'));
+    this.unsubs.push(F.onSnapshot(F.query(this.col('history'), F.orderBy('at', 'desc'), F.limit(HIST_LIVE)), opt, s => {
+      st.history = s.docs.map(d => d.data()); meta.history = s.metadata;
+      this.hasMoreHistory = s.size >= HIST_LIVE;
+      // 第一次與伺服器同步後，新出現且不是自己寫入的紀錄 = 其他家人剛剛的操作
+      const remote = histSynced
+        ? s.docChanges().filter(c => c.type === 'added' && !c.doc.metadata.hasPendingWrites).map(c => c.doc.data())
+        : [];
+      if(!s.metadata.fromCache) histSynced = true;
+      emit({remoteHistory:remote});
+    }, err));
+    this.unsubs.push(F.onSnapshot(this.ref('meta', 'settings'), s => {
+      st.settings = s.exists() ? s.data() : {}; emit({});
+    }, err));
+    return () => this.stop();
+  }
+  async _commitOps(ops){
+    const F = this.F;
+    for(let i = 0; i < ops.length; i += BULK){
+      const b = F.writeBatch(this.db);
+      ops.slice(i, i + BULK).forEach(o => o.type === 'delete' ? b.delete(o.ref) : b.set(o.ref, clean(o.data)));
+      await b.commit();
+    }
+  }
+  _setOps(state){
+    const ops = [];
+    ['items','shopping','history'].forEach(n => (state[n] || []).forEach(x => ops.push({type:'set', ref:this.ref(n, x.id), data:x})));
+    return ops;
+  }
+  saveChanges(ch){
+    const ops = this._setOps(ch);
+    return ops.length ? this._commitOps(ops) : Promise.resolve();
+  }
+  saveSettings(settings){ return this.F.setDoc(this.ref('meta', 'settings'), clean(settings), {merge:true}); }
+  async _docs(name){ return (await this.F.getDocs(this.col(name))).docs; }
+  async exportAll(){
+    const [items, shopping, history, settings] = await Promise.all([
+      this._docs('items'), this._docs('shopping'), this._docs('history'), this.F.getDoc(this.ref('meta', 'settings'))]);
+    return {
+      items:items.map(d => d.data()), shopping:shopping.map(d => d.data()),
+      history:history.map(d => d.data()).sort((a, b) => (b.at || '').localeCompare(a.at || '')),
+      settings:settings.exists() ? settings.data() : {}
+    };
+  }
+  async replaceAll(state){
+    const ops = [];
+    for(const n of ['items','shopping','history']) (await this._docs(n)).forEach(d => ops.push({type:'delete', ref:d.ref}));
+    await this._commitOps(ops);
+    await this.writeAll(state);
+  }
+  async writeAll(state){
+    await this._commitOps(this._setOps(state));
+    if(state.settings) await this.saveSettings(state.settings);
+  }
+  async loadOlderHistory(lastAt){
+    const F = this.F;
+    const s = await F.getDocs(F.query(this.col('history'), F.orderBy('at', 'desc'), F.startAfter(lastAt), F.limit(HIST_PAGE)));
+    return {rows:s.docs.map(d => d.data()), more:s.size >= HIST_PAGE};
+  }
+  /** 永久刪除超過 days 天的已刪除資料；若有紀錄上限，刪除最舊的多餘紀錄（僅管理員） */
+  async purge(days, historyLimit){
+    const F = this.F, cutoff = new Date(Date.now() - days * 864e5).toISOString();
+    const ops = [];
+    for(const n of ['items','shopping']){
+      const s = await F.getDocs(F.query(this.col(n), F.where('deleted', '==', true)));
+      s.docs.filter(d => ((d.data().deletedAt || d.data().updatedAt || '') < cutoff)).forEach(d => ops.push({type:'delete', ref:d.ref}));
+    }
+    if(historyLimit > 0){
+      const cnt = (await F.getCountFromServer(this.col('history'))).data().count;
+      const extra = cnt - historyLimit;
+      if(extra > 0){
+        const s = await F.getDocs(F.query(this.col('history'), F.orderBy('at', 'asc'), F.limit(Math.min(extra, 500))));
+        s.docs.forEach(d => ops.push({type:'delete', ref:d.ref}));
+      }
+    }
+    await this._commitOps(ops);
+    return ops.length;
+  }
+  // ---- 家庭成員（管理員） ----
+  watchMembers(cb){
+    this.unsubs.push(this.F.onSnapshot(this.col('members'),
+      s => cb(s.docs.map(d => Object.assign({id:d.id}, d.data()))),
+      e => console.warn('成員名單讀取失敗', e)));
+  }
+  setMember(email, data){ return this.F.setDoc(this.ref('members', email), clean(data), {merge:true}); }
+  deleteMember(email){ return this.F.deleteDoc(this.ref('members', email)); }
+}
+
+const PARAMS = new URLSearchParams(location.search);
+const CLOUD = !!window.FIREBASE_CONFIG && !PARAMS.has('local') && /^https?:$/.test(location.protocol);
+const store = CLOUD ? new FirestoreAdapter(window.FIREBASE_CONFIG) : new LocalStorageAdapter();
 
 /* =========================================================
    4. 狀態
@@ -667,7 +877,8 @@ let S = null; // 共用資料
 const UI = {
   actor:'媽媽', doors:{}, view:'fridge', panel:'add',
   filter:null, query:'', remindCollapsed:false, histPage:0,
-  autoOpen:new Set(), sheetItemId:null
+  autoOpen:new Set(), sheetItemId:null,
+  isAdmin:false, email:'', sync:'ok', members:[], histExtra:[], histHasMore:false, renderPending:false
 };
 
 function blankItem(){
@@ -756,19 +967,55 @@ function seedState(){
 }
 
 let saveWarned = false;
-async function save(){
-  try { await store.saveState(S); }
-  catch(e){
-    if(!saveWarned){ saveWarned = true; toast('⚠️ 無法存檔（空間已滿或瀏覽器禁止），建議先匯出備份', {type:'warn', ms:6000}); }
+/* 待寫入的變更（commit 時一次送出；雲端模式只寫有變動的文件） */
+const dirty = {items:new Map(), shopping:new Map(), history:[]};
+function mark(obj){ (Array.isArray(obj.addedBy) ? dirty.shopping : dirty.items).set(obj.id, obj); }
+function handleSaveError(e){
+  console.error('存檔失敗', e);
+  if(e && e.code === 'permission-denied'){ toast('⚠️ 沒有寫入權限（帳號可能已被移出家庭成員）', {type:'warn', ms:6000}); return; }
+  if(!saveWarned){
+    saveWarned = true;
+    toast(CLOUD ? '⚠️ 同步失敗：' + (e.code || e.message || e) : '⚠️ 無法存檔（空間已滿或瀏覽器禁止），建議先匯出備份', {type:'warn', ms:6000});
   }
 }
-function commit(){ S.updatedAt = nowISO(); save(); renderAll(); }
-function log(action, name, detail = ''){
-  S.history.unshift({id:uid(), at:nowISO(), actor:UI.actor, action, name, detail});
-  const lim = Number(S.settings.historyLimit) || 0;
-  if(lim > 0 && S.history.length > lim) S.history.length = lim;
+function commit(){
+  S.updatedAt = nowISO();
+  const ch = {items:[...dirty.items.values()], shopping:[...dirty.shopping.values()], history:dirty.history.splice(0)};
+  dirty.items.clear(); dirty.shopping.clear();
+  Promise.resolve().then(() => store.saveChanges(ch, S)).catch(handleSaveError);
+  renderAll();
 }
-function touch(obj){ obj.updatedAt = nowISO(); obj.actor = UI.actor; }
+function log(action, name, detail = ''){
+  const h = {id:uid(), at:nowISO(), actor:UI.actor, action, name, detail};
+  S.history.unshift(h); dirty.history.push(h);
+  const lim = Number(S.settings.historyLimit) || 0;
+  if(!CLOUD && lim > 0 && S.history.length > lim) S.history.length = lim;
+}
+function touch(obj){ obj.updatedAt = nowISO(); obj.actor = UI.actor; mark(obj); }
+/* 收到資料（初次載入、其他家人更新、其他分頁更新） */
+function onData(data, info = {}){
+  const first = !S || info.initial;
+  S = normalizeState(data);
+  if(!CLOUD && !first && info.remoteTab) toast('🔄 已同步其他分頁的變更');
+  if(info.remoteHistory && info.remoteHistory.length) notifyRemote(info.remoteHistory);
+  UI.sync = !navigator.onLine ? 'offline' : info.pending ? 'pending' : 'ok';
+  scheduleRender();
+}
+function notifyRemote(rows){
+  const others = rows.filter(h => h.actor && h.actor !== UI.actor);
+  if(!others.length) return;
+  if(others.length === 1){
+    const h = others[0];
+    toast(`${actorEmo(h.actor)} ${h.actor} 剛剛${h.action}：${h.name}`);
+  } else {
+    const who = [...new Set(others.map(h => h.actor))];
+    toast(`🔄 ${who.join('、')} 剛剛更新了 ${others.length} 項`);
+  }
+}
+function scheduleRender(){
+  if(drag && drag.started){ UI.renderPending = true; return; }   // 拖曳中先不重畫，避免卡片被替換
+  renderAll();
+}
 const live = () => S.items.filter(i => !i.deleted);
 const findItem = id => S.items.find(i => i.id === id);
 const activeShop = () => S.shopping.filter(s => !s.deleted && !s.done);
@@ -787,6 +1034,12 @@ function renderAll(){
 }
 
 function renderRoles(){
+  if(CLOUD){
+    const sy = {ok:['☁️','已同步','s-ok'], pending:['⏳','上傳中','s-pend'], offline:['📴','離線中・恢復連線後自動上傳','s-off']}[UI.sync] || ['☁️','','s-ok'];
+    $('#roles').innerHTML = `<div class="me"><span class="me-role">${actorEmo(UI.actor)} ${esc(UI.actor)}</span>${UI.isAdmin ? '<span class="adm">管理員</span>' : ''}<span class="sync ${sy[2]}">${sy[0]} ${sy[1]}</span></div>`;
+    $$('[data-actor-name]').forEach(e => e.textContent = UI.actor);
+    return;
+  }
   $('#roles').innerHTML = ACTORS.map(a =>
     `<button class="role ${a.id === UI.actor ? 'on' : ''}" data-act="role" data-id="${a.id}" role="radio" aria-checked="${a.id === UI.actor}"><span class="r-e">${a.emo}</span>${a.id}</button>`
   ).join('');
@@ -1117,7 +1370,7 @@ function saveAdd(next){
   const r = readForm(root, true);
   if(r.error){ toast(r.error, {type:'warn'}); return; }
   const item = Object.assign(blankItem(), r, {initQty:r.qty});
-  S.items.push(item);
+  S.items.push(item); mark(item);
   log('入庫', item.name, `${fmtQty(item.qty)} ${item.unit} → ${ZMAP[item.zone].short}・到期 ${md(item.expDate)}`);
   if(next){
     commit();
@@ -1278,7 +1531,7 @@ async function finishItem(id, kind){
   log(kind === 'eaten' ? '吃完' : '丟棄', it.name, `${fmtQty(it.qty)} ${it.unit}・${ZMAP[it.zone].short}`);
   closeSheet();
   commit();
-  const actions = [{label:'復原', fn:() => undoFinish(id)}];
+  const actions = [{label:'復原', fn:() => undoFinish(it)}];
   const label = kind === 'eaten' ? '✅ 已吃完' : '🗑️ 已丟棄';
   if(it.staple){
     toast(`${label}：${it.name}`, {actions});
@@ -1288,8 +1541,10 @@ async function finishItem(id, kind){
     toast(`${label}：${it.name}`, {actions});
   }
 }
-function undoFinish(id){
-  const it = findItem(id); if(!it || !it.deleted) return;
+function undoFinish(keep){
+  let it = findItem(keep.id);
+  if(!it){ it = keep; S.items.push(it); }
+  if(!it.deleted) return;
   it.deleted = false; it.deletedAt = null; it.removeReason = null; touch(it);
   log('復原', it.name, `放回 ${ZMAP[it.zone].short}`);
   commit(); toast(`↩️ 已復原：${it.name}`);
@@ -1356,7 +1611,7 @@ async function addToShopping(tpl, how){
     zone:tpl.zone || '', days:tpl.days || null, staple:!!tpl.staple, source:how,
     done:false, doneAt:null, doneBy:null, addedBy:[{actor:UI.actor, at:nowISO()}],
     createdAt:nowISO(), updatedAt:nowISO(), actor:UI.actor, deleted:false};
-  S.shopping.unshift(s);
+  S.shopping.unshift(s); mark(s);
   log('加入補貨', s.name, how === 'auto' ? '常備品自動加入' : how === 'hint' ? '快沒了／吃完後加入' : '手動加入');
   commit();
   toast(how === 'auto' ? `♻️ 常備品「${s.name}」已自動加入補貨清單` : `🛒 已加入補貨清單：${s.name}`);
@@ -1414,7 +1669,7 @@ async function shopDel(id){
   const s = S.shopping.find(x => x.id === id); if(!s) return;
   s.deleted = true; touch(s);
   log('刪除補貨', s.name); commit();
-  toast(`已從清單移除：${s.name}`, {actions:[{label:'復原', fn:() => { s.deleted = false; touch(s); log('復原', s.name, '補貨清單'); commit(); }}]});
+  toast(`已從清單移除：${s.name}`, {actions:[{label:'復原', fn:() => { let cur = S.shopping.find(x => x.id === s.id); if(!cur){ cur = s; S.shopping.unshift(cur); } cur.deleted = false; touch(cur); log('復原', cur.name, '補貨清單'); commit(); }}]});
 }
 async function shopClear(){
   const done = S.shopping.filter(s => !s.deleted && s.done);
@@ -1426,7 +1681,7 @@ async function shopClear(){
 }
 
 /* =========================================================
-   10. 更動紀錄與資料管理
+   10. 更動紀錄、帳號、家庭成員與資料管理
    ========================================================= */
 const PER_PAGE = 30;
 function initLogPanel(){
@@ -1435,13 +1690,30 @@ function initLogPanel(){
     <p class="who">全家的每一筆操作都會記錄下來（每頁 ${PER_PAGE} 筆）</p>
     <ul class="hlist" id="histList"></ul>
     <div class="pager" id="histPager"></div>
-    <section class="mgmt">
-      <h3>💾 資料管理</h3>
-      <p>目前資料只存在<b>這支手機的瀏覽器</b>裡。換手機或清除瀏覽器資料前，請先匯出備份。</p>
+    <div id="histMore"></div>
+    <section class="mgmt" id="accountBox" hidden>
+      <h3>👤 我的帳號</h3>
+      <p id="accountInfo"></p>
+      <button class="btn block" data-act="signOut">登出</button>
+    </section>
+    <section class="mgmt" id="memberBox" hidden>
+      <h3>👨‍👩‍👧 家庭成員 <span class="adm">管理員</span></h3>
+      <p>只有名單內的 Google 帳號可以登入使用，每個角色只能對應一個帳號。家人的 Email 只存在資料庫中，不會公開。</p>
+      <ul class="mlist" id="memberList"></ul>
+      <form class="mform" id="memberForm" novalidate>
+        <input type="email" id="mEmail" placeholder="家人的 Gmail" autocomplete="off" inputmode="email" aria-label="家人的 Gmail">
+        <select id="mRole" aria-label="角色">${ACTORS.map(a => `<option value="${a.id}">${a.emo} ${a.id}</option>`).join('')}</select>
+        <button class="btn primary" type="submit">加入</button>
+      </form>
+    </section>
+    <section class="mgmt" id="dataBox" hidden>
+      <h3>💾 資料管理 <span class="adm">管理員</span></h3>
+      <p id="dataNote"></p>
       <div class="mgmt-btns">
         <button class="btn" data-act="export">⬇️ 匯出備份 (JSON)</button>
         <button class="btn" data-act="import">⬆️ 匯入還原 (JSON)</button>
-        <button class="btn danger" data-act="reset" style="grid-column:1/-1">↺ 重置為預設範例</button>
+        <button class="btn" data-act="demo">🧪 載入示範資料</button>
+        <button class="btn danger" data-act="clearAll">🗑️ 清空全部資料</button>
       </div>
       <label>紀錄保留上限
         <select id="histLimit">
@@ -1450,12 +1722,21 @@ function initLogPanel(){
         </select>
       </label>
     </section>`;
+  $('#memberForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const ok = await addMember($('#mEmail').value, $('#mRole').value);
+    if(ok) $('#mEmail').value = '';
+  });
+}
+function allHistory(){
+  const seen = new Set(S.history.map(h => h.id));
+  return S.history.concat(UI.histExtra.filter(h => !seen.has(h.id)));
 }
 function renderHistory(){
-  const total = S.history.length;
+  const list = allHistory(), total = list.length;
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   UI.histPage = Math.min(Math.max(0, UI.histPage), pages - 1);
-  const rows = S.history.slice(UI.histPage * PER_PAGE, (UI.histPage + 1) * PER_PAGE);
+  const rows = list.slice(UI.histPage * PER_PAGE, (UI.histPage + 1) * PER_PAGE);
   $('#histList').innerHTML = rows.length ? rows.map(h => `
     <li class="hrow">
       <div class="h1"><time>${fmtTime(h.at)}</time><span class="sep">｜</span><span>${actorEmo(h.actor)} ${esc(h.actor)}</span><span class="sep">｜</span><b class="hact ${ACTION_CLASS[h.action] || ''}">${esc(h.action)}</b></div>
@@ -1465,12 +1746,84 @@ function renderHistory(){
     <button data-act="histPage" data-d="-1" ${UI.histPage === 0 ? 'disabled' : ''} aria-label="上一頁">‹</button>
     <span>第 ${UI.histPage + 1} / ${pages} 頁・共 ${total} 筆</span>
     <button data-act="histPage" data-d="1" ${UI.histPage >= pages - 1 ? 'disabled' : ''} aria-label="下一頁">›</button>` : (total ? `<span>共 ${total} 筆</span>` : '');
+  const more = CLOUD && (UI.histExtra.length ? UI.histHasMore : store.hasMoreHistory);
+  $('#histMore').innerHTML = more && UI.histPage >= pages - 1
+    ? `<button class="btn block" data-act="loadOlder">⬇️ 載入更早的紀錄</button>` : '';
+
+  $('#accountBox').hidden = !CLOUD;
+  if(CLOUD) $('#accountInfo').textContent = `${UI.email}（${actorEmo(UI.actor)} ${UI.actor}${UI.isAdmin ? '・管理員' : ''}）`;
+  $('#memberBox').hidden = !(CLOUD && UI.isAdmin);
+  $('#dataBox').hidden = !UI.isAdmin;
+  $('#dataNote').innerHTML = CLOUD
+    ? '資料存在雲端、全家共用。匯入、載入示範與清空會影響<b>所有家人</b>，操作前請先匯出備份。'
+    : '目前為單機模式，資料只存在<b>這支手機的瀏覽器</b>裡。';
   $('#histLimit').value = String(S.settings.historyLimit || 0);
+  if(CLOUD && UI.isAdmin) renderMembers();
 }
-function exportJSON(){
-  const d = new Date();
-  const data = {app:'rsf62nj-fridge', version:1, exportedAt:nowISO(), exportedBy:UI.actor, state:S};
+async function loadOlder(){
+  const list = allHistory(), last = list[list.length - 1];
+  if(!last) return;
   try {
+    const r = await store.loadOlderHistory(last.at);
+    UI.histExtra = UI.histExtra.concat(r.rows); UI.histHasMore = r.more;
+    if(r.rows.length) UI.histPage += 1;
+    renderHistory();
+  } catch(e){ toast('載入失敗：' + (e.code || e.message), {type:'warn'}); }
+}
+
+/* ---- 家庭成員（管理員） ---- */
+const maskEmail = e => String(e).replace(/^(.{2}).*(@.*)$/, '$1***$2');
+function renderMembers(){
+  const order = r => ACTORS.findIndex(a => a.id === r);
+  const list = UI.members.slice().sort((a, b) => order(a.role) - order(b.role));
+  $('#memberList').innerHTML = list.length ? list.map(m => {
+    const self = m.id === UI.email;
+    return `<li class="mrow">
+      <span class="m-emo">${actorEmo(m.role)}</span>
+      <div class="m-main"><b>${esc(m.role)}${self ? '（你）' : ''} ${m.admin ? '<span class="adm">管理員</span>' : ''}</b><small>${esc(m.id)}</small></div>
+      <select data-mrole="${esc(m.id)}" aria-label="變更角色">${ACTORS.map(a => `<option value="${a.id}" ${a.id === m.role ? 'selected' : ''}>${a.id}</option>`).join('')}</select>
+      ${self ? '' : `<button class="sdel" data-act="memberDel" data-email="${esc(m.id)}" aria-label="移除 ${esc(m.role)}">✕</button>`}
+    </li>`;
+  }).join('') : `<li class="empty">尚無成員</li>`;
+}
+async function addMember(email, role){
+  email = String(email || '').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('請輸入正確的 Email', {type:'warn'}); return false; }
+  if(UI.members.some(m => m.id === email)){ toast('這個帳號已經在名單裡', {type:'warn'}); return false; }
+  const used = UI.members.find(m => m.role === role);
+  if(used){ toast(`「${role}」已經對應到 ${used.id}，請先變更或移除`, {type:'warn'}); return false; }
+  try {
+    await store.setMember(email, {email, role, admin:false, addedBy:UI.actor, addedAt:nowISO(), updatedAt:nowISO()});
+    toast(`✅ 已加入 ${actorEmo(role)} ${role}，請對方用這個 Gmail 登入`);
+    return true;
+  } catch(e){ toast('加入失敗：' + (e.code || e.message), {type:'warn'}); return false; }
+}
+async function changeMemberRole(email, role, sel){
+  const m = UI.members.find(x => x.id === email); if(!m) return;
+  const used = UI.members.find(x => x.role === role && x.id !== email);
+  if(used){ toast(`「${role}」已經對應到 ${used.id}`, {type:'warn'}); sel.value = m.role; return; }
+  try {
+    await store.setMember(email, {role, updatedAt:nowISO()});
+    if(email === UI.email){ UI.actor = role; store.setPref('member', {email, role, admin:UI.isAdmin}); }
+    renderAll();
+    toast(`已把 ${maskEmail(email)} 改為 ${role}`);
+  } catch(e){ sel.value = m.role; toast('變更失敗：' + (e.code || e.message), {type:'warn'}); }
+}
+async function removeMember(email){
+  const m = UI.members.find(x => x.id === email); if(!m) return;
+  const ok = await ask({title:`移除「${m.role}」？`, msg:`${email}\n移除後這個帳號將無法再登入使用。`,
+    buttons:[{label:'取消', value:false}, {label:'移除', value:true, cls:'danger-solid'}]});
+  if(!ok) return;
+  try { await store.deleteMember(email); toast(`已移除 ${m.role}`); }
+  catch(e){ toast('移除失敗：' + (e.code || e.message), {type:'warn'}); }
+}
+
+/* ---- 備份與資料管理（管理員） ---- */
+async function exportJSON(){
+  const d = new Date();
+  try {
+    const full = CLOUD ? await store.exportAll(S) : S;
+    const data = {app:'rsf62nj-fridge', version:2, exportedAt:nowISO(), exportedBy:UI.actor, state:full};
     const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -1479,7 +1832,7 @@ function exportJSON(){
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     log('匯出備份', '全部資料', `${live().length} 件食材`); commit();
     toast('⬇️ 已匯出備份檔');
-  } catch(e){ toast('匯出失敗：' + e.message, {type:'warn'}); }
+  } catch(e){ toast('匯出失敗：' + (e.code || e.message), {type:'warn'}); }
 }
 function mergeState(cur, inc){
   const mergeArr = (a, b) => {
@@ -1496,6 +1849,17 @@ function mergeState(cur, inc){
     settings:cur.settings
   });
 }
+/* 以新資料取代全部（匯入覆蓋／示範／清空），或合併寫入 */
+async function applyAll(next, mode, logArgs){
+  toast('⏳ 處理中，請稍候…', {ms:4000});
+  try {
+    if(mode === 'merge') await store.writeAll(next); else await store.replaceAll(next);
+    S = next;
+    UI.histExtra = []; UI.histPage = 0;
+    log(...logArgs); commit();
+    return true;
+  } catch(e){ toast('處理失敗：' + (e.code || e.message), {type:'warn', ms:6000}); return false; }
+}
 async function importFile(file){
   let data;
   try { data = JSON.parse(await file.text()); }
@@ -1504,22 +1868,37 @@ async function importFile(file){
   if(!raw || !Array.isArray(raw.items)){ toast('這不是冰箱備份檔', {type:'warn'}); return; }
   const inc = normalizeState(raw);
   const r = await ask({title:'匯入備份',
-    msg:`備份內有 ${inc.items.filter(i => !i.deleted).length} 件食材、${inc.shopping.filter(s => !s.deleted && !s.done).length} 項待買。\n\n・整份覆蓋：以備份取代目前資料\n・合併：依每筆資料的更新時間保留較新的`,
+    msg:`備份內有 ${inc.items.filter(i => !i.deleted).length} 件食材、${inc.shopping.filter(s => !s.deleted && !s.done).length} 項待買。\n\n・整份覆蓋：以備份取代目前資料\n・合併：依每筆資料的更新時間保留較新的${CLOUD ? '\n\n⚠️ 會影響所有家人的資料' : ''}`,
     buttons:[{label:'取消', value:null}, {label:'合併', value:'merge'}, {label:'整份覆蓋', value:'over', cls:'primary'}]});
   if(!r) return;
-  S = r === 'over' ? inc : mergeState(S, inc);
-  log('匯入備份', file.name, r === 'over' ? '整份覆蓋' : '合併');
-  commit(); toast('✅ 匯入完成');
+  let next = inc;
+  try {
+    if(r === 'merge') next = mergeState(CLOUD ? normalizeState(await store.exportAll(S)) : S, inc);
+  } catch(e){ toast('讀取目前資料失敗：' + (e.code || e.message), {type:'warn'}); return; }
+  if(await applyAll(next, r, ['匯入備份', file.name, r === 'over' ? '整份覆蓋' : '合併'])) toast('✅ 匯入完成');
 }
-async function resetSample(){
-  const ok = await ask({title:'重置為預設範例？', msg:'目前所有食材、補貨清單與紀錄都會被範例取代。\n建議先匯出備份。',
-    buttons:[{label:'取消', value:false}, {label:'確定重置', value:true, cls:'danger-solid'}]});
+async function loadDemo(){
+  const ok = await ask({title:'載入示範資料？', msg:`目前所有食材、補貨清單與紀錄都會被示範資料取代。${CLOUD ? '\n⚠️ 會影響所有家人的資料。' : ''}\n建議先匯出備份。`,
+    buttons:[{label:'取消', value:false}, {label:'載入示範', value:true, cls:'danger-solid'}]});
   if(!ok) return;
-  S = seedState();
-  log('重置範例', '全部資料', '');
-  DOORS.forEach(d => UI.doors[d] = false); saveDoors();
-  UI.filter = null; UI.query = ''; $('#search').value = ''; UI.histPage = 0;
-  commit(); toast('↺ 已重置為範例資料');
+  UI.filter = null; UI.query = ''; $('#search').value = '';
+  if(await applyAll(seedState(), 'over', ['載入示範', '全部資料', ''])) toast('🧪 已載入示範資料');
+}
+async function clearAll(){
+  const ok = await ask({title:'清空全部資料？', msg:`所有食材、補貨清單與更動紀錄都會被永久刪除，無法復原。${CLOUD ? '\n⚠️ 會影響所有家人的資料。' : ''}\n建議先匯出備份。`,
+    buttons:[{label:'取消', value:false}, {label:'🗑️ 確定清空', value:true, cls:'danger-solid'}]});
+  if(!ok) return;
+  UI.filter = null; UI.query = ''; $('#search').value = '';
+  if(await applyAll(normalizeState({}), 'over', ['清空資料', '全部資料', ''])) toast('🗑️ 已清空，可以開始建立你家的冰箱了');
+}
+async function maintenance(){
+  if(!CLOUD || !UI.isAdmin) return;
+  if(store.getPref('lastPurge', '') === today()) return;
+  try {
+    const n = await store.purge(60, Number(S.settings.historyLimit) || 0);
+    store.setPref('lastPurge', today());
+    if(n) console.info(`已永久清除 ${n} 筆過期資料`);
+  } catch(e){ console.warn('定期清理失敗', e); }
 }
 
 /* =========================================================
@@ -1642,6 +2021,7 @@ function endDrag(drop){
   document.body.classList.remove('is-dragging');
   suppressClickUntil = Date.now() + 450;
   if(drop && d.over) moveItem(d.id, d.over.dataset.zone, true);
+  if(UI.renderPending){ UI.renderPending = false; renderAll(); }
 }
 function cancelDrag(){
   if(!drag) return;
@@ -1663,7 +2043,7 @@ function setDoor(k, v){
   renderStats(); renderFridge();
 }
 const ACTIONS = {
-  role: a => { UI.actor = a.dataset.id; store.setPref('actor', UI.actor); renderRoles(); renderSheetTop(); toast(`${actorEmo(UI.actor)} 目前身分：${UI.actor}`); },
+  role: a => { if(CLOUD) return; UI.actor = a.dataset.id; store.setPref('actor', UI.actor); renderRoles(); renderSheetTop(); toast(`${actorEmo(UI.actor)} 目前身分：${UI.actor}`); },
   door: a => setDoor(a.dataset.door, !isOpen(a.dataset.door)),
   openAll: () => { document.body.classList.add('anim'); DOORS.forEach(d => UI.doors[d] = true); saveDoors(); renderFridge(); },
   closeAll: () => {
@@ -1698,7 +2078,27 @@ const ACTIONS = {
   histPage: a => { UI.histPage += +a.dataset.d; renderHistory(); $('#panel-log').scrollIntoView({block:'start'}); },
   export: () => exportJSON(),
   import: () => $('#importFile').click(),
-  reset: () => resetSample(),
+  demo: () => loadDemo(),
+  clearAll: () => clearAll(),
+  loadOlder: () => loadOlder(),
+  memberDel: a => removeMember(a.dataset.email),
+  signIn: async () => {
+    try { await store.signIn(); }
+    catch(e){
+      if(!['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(e.code)) toast('登入失敗：' + (e.code || e.message), {type:'warn', ms:6000});
+    }
+  },
+  signOut: async () => {
+    const ok = await ask({title:'要登出嗎？', msg:'登出後需要重新用 Google 帳號登入。', buttons:[{label:'取消', value:false}, {label:'登出', value:true, cls:'primary'}]});
+    if(!ok) return;
+    store.setPref('member', null); closeSheet();
+    try { await store.signOut(); } catch(e){ location.reload(); }
+  },
+  copyEmail: a => {
+    const t = a.dataset.email;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 已複製'), () => toast(t));
+  },
+  reload: () => location.reload(),
 };
 document.addEventListener('click', e => {
   const card = e.target.closest('#fridge .card[data-id]');
@@ -1718,11 +2118,15 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('change', e => {
   if(e.target.id === 'quickZone' && UI.sheetItemId) moveItem(UI.sheetItemId, e.target.value, false);
+  if(e.target.dataset && e.target.dataset.mrole) changeMemberRole(e.target.dataset.mrole, e.target.value, e.target);
   if(e.target.id === 'histLimit'){
     S.settings.historyLimit = +e.target.value;
     const lim = S.settings.historyLimit;
-    if(lim > 0 && S.history.length > lim){ S.history.length = lim; }
-    commit(); toast(lim ? `紀錄將保留最近 ${lim} 筆` : '紀錄不限制筆數');
+    if(!CLOUD && lim > 0 && S.history.length > lim){ S.history.length = lim; }
+    store.saveSettings(S.settings, S).catch(handleSaveError);
+    renderAll();
+    toast(lim ? `紀錄將保留最近 ${lim} 筆${CLOUD ? '（每天自動清理一次）' : ''}` : '紀錄不限制筆數');
+    if(CLOUD){ store.setPref('lastPurge', ''); setTimeout(maintenance, 1000); }
   }
 });
 $('#sheet').addEventListener('click', e => { if(e.target.id === 'sheet') closeSheet(); });
@@ -1730,26 +2134,104 @@ $('#search').addEventListener('input', e => { UI.query = e.target.value.trim(); 
 $('#importFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f) importFile(f); });
 
 /* =========================================================
-   14. 啟動
+   14. 登入閘門與啟動
    ========================================================= */
+const GOOGLE_G = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+function showGate(kind, info = ''){
+  document.body.classList.add('gated');
+  const head = `<div class="gate-logo"><img src="icons/icon-192.png" alt="" width="88" height="88"></div>
+    <h1>我家冰箱</h1><p class="gate-sub">R-SF62NJ・全家食材效期管理</p>`;
+  let body;
+  if(kind === 'loading') body = `<p class="gate-msg"><span class="spin" aria-hidden="true"></span>${esc(info || '載入中…')}</p>`;
+  else if(kind === 'login') body = `<p class="gate-msg">請用你的 Google 帳號登入</p>
+    <button class="btn block gbtn" data-act="signIn">${GOOGLE_G}<span>使用 Google 帳號登入</span></button>
+    <p class="gate-note">只有被管理員加入「家庭成員」的帳號才能使用。</p>`;
+  else if(kind === 'denied') body = `<p class="gate-msg">⛔ 這個帳號還沒有加入家庭成員</p>
+    <div class="gate-email">${esc(info)}</div>
+    <p class="gate-note">請把上面的 Gmail 傳給管理員（妹妹），加入後重新整理即可使用。</p>
+    <button class="btn block" data-act="copyEmail" data-email="${esc(info)}">📋 複製 Email</button>
+    <button class="btn block mt" data-act="reload">🔄 重新整理</button>
+    <button class="btn ghost block mt" data-act="signOut">切換其他帳號</button>`;
+  else body = `<p class="gate-msg">⚠️ ${esc(info)}</p><button class="btn primary block" data-act="reload">🔄 重新整理</button>`;
+  $('#gateCard').innerHTML = head + body;
+  $('#gate').hidden = false;
+}
+function hideGate(){ document.body.classList.remove('gated'); $('#gate').hidden = true; }
+
+async function onAuthChange(user){
+  store.stop(); UI.members = []; UI.histExtra = []; UI.histPage = 0;
+  if(!user){ showGate('login'); return; }
+  const email = String(user.email || '').toLowerCase();
+  showGate('loading', '確認家庭成員身分…');
+  let m = null;
+  try { m = await store.getMember(email); }
+  catch(e){
+    console.warn('讀取成員資料失敗', e);
+    const cached = store.getPref('member', null);
+    if(cached && cached.email === email) m = cached;                 // 離線時沿用上次確認過的身分
+    else if(e.code === 'permission-denied'){ showGate('denied', email); return; }
+    else { showGate('error', '暫時無法確認身分（可能是網路問題），請稍後重新整理。'); return; }
+  }
+  if(!m || !ACTORS.some(a => a.id === m.role)){ store.setPref('member', null); showGate('denied', email); return; }
+  store.setPref('member', {email, role:m.role, admin:!!m.admin});
+  UI.email = email; UI.actor = m.role; UI.isAdmin = !!m.admin;
+  hideGate();
+  startData();
+}
+function startData(){
+  if(!S) S = normalizeState({});
+  renderAll();
+  store.subscribe({
+    onData,
+    onError: e => {
+      console.error('同步錯誤', e);
+      if(e.code === 'permission-denied'){ store.stop(); store.setPref('member', null); showGate('denied', UI.email); }
+      else toast('同步發生問題：' + (e.code || e.message), {type:'warn'});
+    }
+  });
+  if(CLOUD && UI.isAdmin){
+    store.watchMembers(list => {
+      UI.members = list;
+      const me = list.find(x => x.id === UI.email);
+      if(me && me.role !== UI.actor && ACTORS.some(a => a.id === me.role)){ UI.actor = me.role; renderRoles(); }
+      if(!$('#memberBox').hidden) renderMembers();
+    });
+    setTimeout(maintenance, 5000);
+  }
+}
+function registerSW(){
+  if(!('serviceWorker' in navigator)) return;
+  const okHost = location.protocol === 'https:' || ['localhost','127.0.0.1'].includes(location.hostname);
+  if(!okHost) return;
+  navigator.serviceWorker.register('./sw.js').catch(e => console.warn('Service Worker 註冊失敗', e));
+}
+
 async function init(){
-  UI.actor = store.getPref('actor', '媽媽');
-  if(!ACTORS.some(a => a.id === UI.actor)) UI.actor = '媽媽';
   UI.doors = Object.assign(Object.fromEntries(DOORS.map(d => [d, false])), store.getPref('doors', {}));
   UI.remindCollapsed = !!store.getPref('remindCollapsed', false);
-
-  const raw = await store.loadState();
-  S = raw ? normalizeState(raw) : seedState();
-  if(!raw) save();
-
+  if(!CLOUD){
+    UI.actor = store.getPref('actor', '媽媽');
+    if(!ACTORS.some(a => a.id === UI.actor)) UI.actor = '媽媽';
+    UI.isAdmin = true;
+    $('.brand p').textContent += '｜單機模式';
+  }
+  S = normalizeState({});
   buildFridge(); initAddPanel(); initShopPanel(); initLogPanel();
   setView('fridge');
-  renderAll();
+  registerSW();
 
-  store.subscribe(remote => {
-    if(drag) return;
-    S = normalizeState(remote); renderAll(); toast('🔄 已同步其他分頁的變更');
-  });
+  if(CLOUD){
+    showGate('loading', '正在連線雲端…');
+    try { await store.init(); }
+    catch(e){ console.error(e); showGate('error', '無法載入雲端服務，請確認網路連線後重新整理。'); return; }
+    store.onAuth(user => { onAuthChange(user); });
+  } else {
+    S = null;
+    startData();
+  }
+
+  window.addEventListener('online', () => { UI.sync = 'ok'; renderRoles(); });
+  window.addEventListener('offline', () => { UI.sync = 'offline'; renderRoles(); });
   // 跨日時重新計算剩餘天數
   let lastDay = today();
   const refresh = () => { if(!drag && today() !== lastDay){ lastDay = today(); renderAll(); } };

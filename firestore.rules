@@ -1,0 +1,82 @@
+rules_version = '2';
+
+// =============================================================
+// 我家冰箱｜Firestore 安全規則
+// 使用方式：Firebase Console → Firestore Database → 規則 → 貼上 → 發布
+//
+// 權限設計：
+// - 只有 members 集合中有資料的 Google 帳號（文件 ID = 小寫 Email）可以讀寫
+// - 一般成員寫入時，actor（更動角色）必須等於自己被指定的角色
+// - 管理員（admin == true）可以管理成員、匯入、清空與永久刪除資料
+// - 名單中的 Email 只存在資料庫裡，不會出現在這份公開檔案中
+// =============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function memberPath() { return /databases/$(database)/documents/members/$(myEmail()); }
+    function isMember() { return signedIn() && exists(memberPath()); }
+    function me() { return get(memberPath()).data; }
+    function isAdmin() { return isMember() && me().admin == true; }
+    // 管理員可代寫任何角色（匯入備份）；一般成員只能以自己的角色寫入
+    function actorOk() { return isAdmin() || request.resource.data.actor == me().role; }
+    function validNamed(maxLen) {
+      return request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= maxLen
+        && request.resource.data.id is string
+        && request.resource.data.updatedAt is string;
+    }
+
+    // 家庭成員名單
+    match /members/{memberEmail} {
+      allow get: if signedIn() && memberEmail == myEmail();   // 自己可以查自己的角色
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && memberEmail == memberEmail.lower()
+        && request.resource.data.role is string
+        && request.resource.data.admin is bool;
+      // 管理員不能拿掉自己的管理員權限，避免沒有人能管理
+      allow update: if isAdmin()
+        && request.resource.data.role is string
+        && (memberEmail != myEmail() || request.resource.data.admin == true);
+      allow delete: if isAdmin() && memberEmail != myEmail();
+    }
+
+    // 食材
+    match /items/{id} {
+      allow read: if isMember();
+      allow create, update: if isMember() && actorOk() && validNamed(60)
+        && request.resource.data.qty is number
+        && request.resource.data.deleted is bool;
+      allow delete: if isAdmin();
+    }
+
+    // 補貨清單
+    match /shopping/{id} {
+      allow read: if isMember();
+      allow create, update: if isMember() && actorOk() && validNamed(60)
+        && request.resource.data.deleted is bool;
+      allow delete: if isAdmin();
+    }
+
+    // 更動紀錄（只能新增，不能修改）
+    match /history/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && actorOk() && request.resource.data.at is string;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // 共用設定（例如紀錄保留上限）
+    match /meta/{docId} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+  }
+}
