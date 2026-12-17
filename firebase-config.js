@@ -19,7 +19,14 @@
       messagingSenderId: "944484644286",
       appId: "1:944484644286:web:340b58eaca829160dd35ef"
     },
-    prod: null
+    prod: {
+      apiKey: "AIzaSyBsaV2yiNWWHHhCRERpFfyAQgg5sKvNXvM",
+      authDomain: "family-fridge-1f406.firebaseapp.com",
+      projectId: "family-fridge-1f406",
+      storageBucket: "family-fridge-1f406.firebasestorage.app",
+      messagingSenderId: "729160366866",
+      appId: "1:729160366866:web:434baa733929e719f251cb"
+    }
   };
 
   // 正式網址使用 prod（若尚未設定則沿用 test）；其他網址（localhost 等）一律使用 test
