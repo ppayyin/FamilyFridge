@@ -7,7 +7,7 @@
 | 檔案 | 用途 |
 |---|---|
 | `index.html` | 主程式（畫面、邏輯、儲存層 `StorageAdapter`） |
-| `firebase-config.js` | Firebase 專案設定（公開資訊，可放 GitHub） |
+| `firebase-config.js` | Firebase 專案設定與 Web Push 公開金鑰（公開資訊，可放 GitHub） |
 | `firestore.rules` | Firestore 安全規則（貼到 Firebase Console 發布） |
 | `manifest.json`、`sw.js`、`icons/` | PWA：加入主畫面、離線開啟 |
 | `push/daily-push.mjs`、`.github/workflows/daily-push.yml` | 每日提醒（GitHub Actions 每天早上發送推播） |
@@ -43,7 +43,7 @@
 | `meta/settings` | 共用設定（紀錄保留上限） |
 | `pushTokens/{token}` | 每日提醒的推播代碼（每支手機一筆：`email`、`role`、`updatedAt`） |
 
-每筆資料都包含 `actor`（更動角色）與 `updatedAt`（ISO 時間）。安全規則會檢查一般成員寫入的 `actor` 必須等於自己的角色。
+每筆資料都包含 `actor`（更動角色）與 `updatedAt`（ISO 時間）。所有時間都存成 UTC，結尾有 `Z`，比台灣時間少 8 小時；App 顯示時會自動換成手機的當地時間。安全規則會檢查一般成員寫入的 `actor` 必須等於自己的角色。
 
 ## 每日提醒（推播）設定
 
@@ -54,7 +54,7 @@
    - 把整份 JSON 內容貼到 GitHub → Settings → Secrets and variables → Actions，存成 `FIREBASE_SA_PROD` 或 `FIREBASE_SA_TEST`。
    - 貼完後**刪除電腦裡的 JSON 檔**。這把金鑰**絕對不能**放進 repo。
 3. **安全規則**：把最新的 `firestore.rules` 發布到兩個專案。這版加了 `pushTokens` 的權限。
-4. **手動測試**：GitHub → Actions → 每日提醒 → Run workflow，選擇專案與模式。
+4. **手動測試**：GitHub → Actions → 每日提醒 → Run workflow（分支選 `main`），選擇專案與模式。
    - `dry`：只計算，不發送。
    - `test`：發一則測試通知。
    - `daily`：發正式提醒。
