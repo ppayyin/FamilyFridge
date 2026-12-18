@@ -439,6 +439,7 @@ details.sh-edit[open] summary::after{content:'▴'}
 .mgmt label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:14px;font-weight:600}
 .mgmt select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:#fcfbf9}
 .mgmt p.push-ok{font-size:14px;font-weight:600;color:var(--fresh);display:flex;align-items:center;gap:6px}
+.mgmt p.push-tip{font-size:12px;margin:8px 0 0}
 .mgmt p.push-warn{font-size:13.5px;line-height:1.6;color:var(--ink);background:var(--soon-bg);border-radius:10px;padding:10px}
 
 /* 底部導覽 */
@@ -1939,7 +1940,8 @@ function renderPush(){
   else if(Notification.permission === 'denied') html = `<p class="push-warn">通知被關掉了。請到手機的「設定 → 通知」找到「我家冰箱」（或瀏覽器）把通知打開，再回來按下面的按鈕。</p>
     <button class="btn block" data-act="pushOn">🔔 再試一次</button>`;
   else if(pushOnHere()) html = `<p class="push-ok">✅ 這支手機已開啟每日提醒</p>
-    <div class="mgmt-btns"><button class="btn" data-act="pushTest">📳 試發一則</button><button class="btn" data-act="pushOff">🔕 關閉提醒</button></div>`;
+    <div class="mgmt-btns"><button class="btn" data-act="pushTest">📳 測試通知</button><button class="btn" data-act="pushOff">🔕 關閉提醒</button></div>
+    <p class="push-tip">「測試通知」只是確認這支手機能跳出通知；冰箱的提醒內容每天早上 8 點才會送來。</p>`;
   else html = `<button class="btn primary block" data-act="pushOn">🔔 開啟每日提醒</button>`;
   $('#pushState').innerHTML = html;
 }
@@ -1979,7 +1981,7 @@ async function pushOff(silent){
 async function pushTest(){
   try {
     const reg = await withTimeout(navigator.serviceWorker.ready, 5000);
-    await reg.showNotification('🧊 我家冰箱', {body:'試發成功！每天早上 8 點會像這樣提醒你 👍', icon:'icons/icon-192.png', badge:'icons/icon-192.png', tag:'fridge-test'});
+    await reg.showNotification('🧊 我家冰箱', {body:'通知正常！每天早上 8 點會在這裡收到冰箱提醒 👍', icon:'icons/icon-192.png', badge:'icons/icon-192.png', tag:'fridge-test', renotify:true});
   } catch(e){ toast('無法顯示通知：' + (e.code || e.message), {type:'warn'}); }
 }
 /** 開 App 時：每天更新一次代碼；如果使用者在手機設定裡把通知關了，就把雲端的代碼移除 */
