@@ -335,7 +335,12 @@ body.is-dragging,body.is-dragging *{user-select:none;-webkit-user-select:none;cu
 .sheet::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:#d5cfc4;margin:2px auto 8px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 @media (min-width:900px){.sheet-ov{align-items:center}.sheet{border-radius:20px;max-height:88vh}}
-.sh-head{display:flex;align-items:center;gap:10px}
+.sh-head{display:flex;align-items:center;gap:10px;padding-right:48px}
+.sheet-bar{position:sticky;top:0;z-index:5;height:0}
+.x-btn{position:absolute;top:-4px;right:-4px;width:44px;height:44px;border-radius:50%;background:#fff;color:var(--ink2);font-size:18px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.15);display:grid;place-items:center}
+.x-btn:active{transform:scale(.94)}
+.dlg{position:relative}
+.dlg-x{top:8px;right:8px;width:40px;height:40px;box-shadow:none;background:#f3f0ea}
 .sh-emo{font-size:34px;width:54px;height:54px;display:grid;place-items:center;background:#fff;border-radius:14px;box-shadow:var(--shadow);flex-shrink:0}
 .sh-title{flex:1;min-width:0}
 .sh-title h3{font-size:19px;word-break:break-all;line-height:1.25}
@@ -382,7 +387,7 @@ details.sh-edit[open] summary::after{content:'▴'}
 /* 對話框 */
 .dlg-ov{z-index:200;align-items:center;padding:16px}
 .dlg{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:420px;box-shadow:0 20px 40px rgba(0,0,0,.25);animation:up .22s}
-.dlg h3{margin:0 0 6px;font-size:17px}
+.dlg h3{margin:0 0 6px;font-size:17px;padding-right:40px}
 .dlg p{margin:0 0 16px;color:var(--ink2);white-space:pre-line}
 .dlg-btns{display:flex;flex-wrap:wrap;gap:8px}
 .dlg-btns .btn{flex:1 1 auto}
@@ -586,12 +591,12 @@ const ZONES = [
   {id:'shelf2', door:'body', group:'冷藏室・層架', name:'第2層', sub:'玻璃架', short:'冷藏・第2層', kind:'z-shelf', cap:30},
   {id:'shelf3', door:'body', group:'冷藏室・層架', name:'第3層', sub:'即鮮 2℃', short:'冷藏・第3層即鮮', kind:'z-shelf z-chill', cap:30},
   {id:'shelf4', door:'body', group:'冷藏室・層架', name:'第4層', sub:'鍋具熟食', short:'冷藏・第4層', kind:'z-shelf', cap:30},
-  {id:'vacuum', door:'body', group:'冷藏室・層架', name:'白金真空冰溫室', sub:'±1℃', short:'真空冰溫室', kind:'z-vacuum', cap:15},
+  {id:'vacuum', door:'body', group:'冷藏室・層架', name:'白金真空冰溫室', sub:'±1℃', short:'真空冰溫室', kind:'z-vacuum', cap:10},
   {id:'doorR1', door:'fridgeR', group:'冷藏室・右門', name:'右門上段', sub:'小瓶', short:'冷藏・右門上段', kind:'z-bin', cap:16},
   {id:'doorR2', door:'fridgeR', group:'冷藏室・右門', name:'右門中段', sub:'蛋架', short:'冷藏・右門蛋架', kind:'z-bin z-egg', cap:16},
   {id:'doorR3', door:'fridgeR', group:'冷藏室・右門', name:'右門下段', sub:'大瓶', short:'冷藏・右門下段', kind:'z-bin', cap:16},
   {id:'ice',    door:'ice',     group:'製冰室 21L', name:'製冰室', sub:'冰塊・冰磚', short:'製冰室', kind:'z-tray', cap:4},
-  {id:'quick',  door:'quick',   group:'急速冷凍室 35L', name:'急速冷凍', sub:'鋁製托盤', short:'急速冷凍室', kind:'z-tray z-alu', cap:6},
+  {id:'quick',  door:'quick',   group:'急速冷凍室 35L', name:'急速冷凍', sub:'鋁製托盤', short:'急速冷凍室', kind:'z-tray z-alu', cap:16},
   {id:'frzTop', door:'freezer', group:'冷凍室 117L', name:'上盤', short:'冷凍・上盤', kind:'z-tray', cap:20},
   {id:'frzMid', door:'freezer', group:'冷凍室 117L', name:'中層', short:'冷凍・中層', kind:'z-tray', cap:20},
   {id:'frzBot', door:'freezer', group:'冷凍室 117L', name:'下層', short:'冷凍・下層', kind:'z-tray', cap:20},
@@ -1450,7 +1455,6 @@ function sheetTopHTML(it){
     <span class="sh-emo">${esc(it.emoji)}</span>
     <div class="sh-title"><h3>${esc(it.name)}</h3>
       <p><span>📍 ${esc(ZMAP[it.zone].short)}</span><span class="days st-${st}">${daysText(d)}</span><span>到期 ${md(it.expDate)}</span></p></div>
-    <button class="icon-btn" data-act="closeSheet" aria-label="關閉">✕</button>
   </div>
   <div class="sh-meta">最後更動：${actorEmo(it.actor)} ${esc(it.actor)}・${fmtTime(it.updatedAt)}　｜　購買 ${md(it.buyDate)}</div>
   <section class="sh-qty">
@@ -1466,7 +1470,7 @@ function openItemSheet(id){
   const it = findItem(id); if(!it || it.deleted) return;
   UI.sheetItemId = id;
   const sh = $('#sheet .sheet');
-  sh.innerHTML = `<div id="shTop"></div>
+  sh.innerHTML = `<div class="sheet-bar"><button class="x-btn" data-act="closeSheet" aria-label="關閉">✕</button></div><div id="shTop"></div>
     <details class="sh-edit"><summary>✏️ 編輯詳細資料（名稱、數量、效期、備註…）</summary>
       <form class="item-form" id="editForm" novalidate>${formHTML()}</form>
       <button class="btn primary block mt" data-act="saveEdit">💾 儲存變更</button>
@@ -1526,7 +1530,7 @@ function qtyDialog(it){
     const ov = $('#dialog'), box = ov.querySelector('.dlg');
     const picks = QTY_PICKS[unitKind(it.unit)];
     let mode = 'use';
-    box.innerHTML = `<h3>自訂數量：${esc(it.emoji)} ${esc(it.name)}</h3>
+    box.innerHTML = `<button class="x-btn dlg-x" data-r="cancel" aria-label="關閉">✕</button><h3>自訂數量：${esc(it.emoji)} ${esc(it.name)}</h3>
       <p class="cq-now">目前 <b>${fmtQty(it.qty)}</b> ${esc(it.unit)}</p>
       <div class="seg" role="tablist">
         <button type="button" class="on" data-mode="use">用掉多少</button>
@@ -1603,7 +1607,8 @@ async function saveEdit(){
   log(ch.length === 1 && moved ? '移動' : '修改', it.name, ch.join('；'));
   if(moved){ UI.doors[openKey(ZMAP[it.zone])] = true; saveDoors(); }
   commit();
-  toast('💾 已儲存變更');
+  closeSheet();
+  toast(`💾 已儲存：${it.name}`);
   if(it.qty === 0){
     const a = await ask({title:`「${it.name}」用完了嗎？`, msg:'數量為 0。',
       buttons:[{label:'先保留', value:'keep'}, {label:'✅ 已吃完', value:'eat', cls:'primary'}]});
@@ -2029,12 +2034,13 @@ async function maintenance(){
 function ask({title, msg = '', buttons}){
   return new Promise(res => {
     const ov = $('#dialog'), box = ov.querySelector('.dlg');
-    box.innerHTML = `<h3>${esc(title)}</h3>${msg ? `<p>${esc(msg)}</p>` : ''}<div class="dlg-btns">${buttons.map((b, i) =>
+    box.innerHTML = `<button class="x-btn dlg-x" data-x="1" aria-label="關閉">✕</button><h3>${esc(title)}</h3>${msg ? `<p>${esc(msg)}</p>` : ''}<div class="dlg-btns">${buttons.map((b, i) =>
       `<button class="btn ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div>`;
     ov.hidden = false;
     const done = v => { ov.hidden = true; ov.onclick = null; document.removeEventListener('keydown', kd, true); res(v); };
     const kd = e => { if(e.key === 'Escape'){ e.stopPropagation(); done(null); } };
     ov.onclick = e => {
+      if(e.target.closest('[data-x]')){ done(null); return; }
       const b = e.target.closest('[data-i]');
       if(b) done(buttons[+b.dataset.i].value); else if(e.target === ov) done(null);
     };
