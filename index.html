@@ -438,6 +438,8 @@ details.sh-edit[open] summary::after{content:'▴'}
 .mgmt-btns .btn{font-size:14px}
 .mgmt label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:14px;font-weight:600}
 .mgmt select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:#fcfbf9}
+.mgmt p.push-ok{font-size:14px;font-weight:600;color:var(--fresh);display:flex;align-items:center;gap:6px}
+.mgmt p.push-warn{font-size:13.5px;line-height:1.6;color:var(--ink);background:var(--soon-bg);border-radius:10px;padding:10px}
 
 /* 底部導覽 */
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -801,6 +803,26 @@ class FirestoreAdapter extends StorageAdapter {
     }
   }
   async signOut(){ this.stop(); await this.A.signOut(this.auth); }
+  /* ---- 推播（每日提醒）：代碼存在 pushTokens/{token}，由 GitHub Actions 每天發送 ---- */
+  async _msg(){
+    if(!this.M){
+      const M = await import(FB_BASE + 'firebase-messaging.js');
+      if(!(await M.isSupported())) throw new Error('這個瀏覽器不支援推播通知');
+      this.msg = M.getMessaging(this.app); this.M = M;
+    }
+    return this.M;
+  }
+  async getPushToken(reg, vapidKey){
+    const M = await this._msg();
+    return M.getToken(this.msg, {vapidKey, serviceWorkerRegistration:reg});
+  }
+  savePushToken(token, info){ return this.F.setDoc(this.ref('pushTokens', token), Object.assign({token}, info)); }
+  async removePushToken(token, unsubscribe){
+    const jobs = [this.F.deleteDoc(this.ref('pushTokens', token))];
+    if(unsubscribe) jobs.push(this._msg().then(() => this.M.deleteToken(this.msg)));
+    const r = await Promise.allSettled(jobs);
+    r.forEach(x => { if(x.status === 'rejected') console.warn('移除推播代碼失敗', x.reason); });
+  }
   stop(){ this.unsubs.forEach(u => { try { u(); } catch(_){} }); this.unsubs = []; }
   col(n){ return this.F.collection(this.db, n); }
   ref(n, id){ return this.F.doc(this.db, n, id); }
@@ -1804,6 +1826,11 @@ function initLogPanel(){
       <p id="accountInfo"></p>
       <button class="btn block" data-act="signOut">登出</button>
     </section>
+    <section class="mgmt" id="pushBox" hidden>
+      <h3>🔔 每日提醒</h3>
+      <p>每天早上 8 點通知全家：過期、快過期、快沒了、新加入的待買。沒有要提醒的那天不會發。每支手機可以自己決定要不要開。</p>
+      <div id="pushState"></div>
+    </section>
     <section class="mgmt" id="memberBox" hidden>
       <h3>👨‍👩‍👧 家庭成員 <span class="adm">管理員</span></h3>
       <p>只有名單內的 Google 帳號可以登入使用，每個角色只能對應一個帳號。家人的 Email 只存在資料庫中，不會公開。</p>
@@ -1845,6 +1872,8 @@ function initLogPanel(){
           <li><b>📦 換位置</b>：點食材 → 在「移到」選新的位置。</li>
           <li><b>🛒 要買的東西</b>：按「補貨清單」打名稱加入，買到後點左邊的方框打勾。</li>
           <li><b>⚠️ 最上面的提醒</b>：快過期的東西會排在最上面，點它就能處理。</li>
+          <li><b>🔔 每天早上提醒</b>：在這一頁「每日提醒」按「開啟每日提醒」→ 跳出問題時按「允許」。
+            <span class="eg">iPhone 要先在 Safari 按下方「分享」⬆️ →「加入主畫面」，之後都從主畫面的冰箱圖示打開</span></li>
         </ol>
         <p class="guide-foot">家人改了什麼，畫面會自動更新；誰做了什麼，都記在這一頁上方的紀錄裡。</p>
       </details>
@@ -1886,6 +1915,79 @@ function renderHistory(){
     : '目前為單機模式，資料只存在<b>這支手機的瀏覽器</b>裡。';
   $('#histLimit').value = String(S.settings.historyLimit || 0);
   if(CLOUD && UI.isAdmin) renderMembers();
+  renderPush();
+}
+
+/* ---- 每日提醒（推播）：每支手機自己開關，代碼存在雲端，GitHub Actions 每天早上發送 ---- */
+const PUSH = {busy:false};
+const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg || '逾時')), ms))]);
+function pushEnv(){
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const api = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  return {ios, standalone, api};
+}
+const pushOnHere = () => !!store.getPref('pushToken', '') && pushEnv().api && Notification.permission === 'granted';
+function renderPush(){
+  const box = $('#pushBox'); if(!box) return;
+  box.hidden = !(CLOUD && window.FIREBASE_VAPID);
+  if(box.hidden) return;
+  const env = pushEnv();
+  let html;
+  if(env.ios && !env.standalone) html = `<p class="push-warn">📱 iPhone 要先把網頁「加入主畫面」，再從主畫面的冰箱圖示打開，才能開啟提醒。<br>做法：Safari 下方按「分享」⬆️ →「加入主畫面」→「新增」</p>`;
+  else if(!env.api) html = `<p class="push-warn">這個瀏覽器不支援通知。Android 請用 Chrome；iPhone 請先加入主畫面。</p>`;
+  else if(Notification.permission === 'denied') html = `<p class="push-warn">通知被關掉了。請到手機的「設定 → 通知」找到「我家冰箱」（或瀏覽器）把通知打開，再回來按下面的按鈕。</p>
+    <button class="btn block" data-act="pushOn">🔔 再試一次</button>`;
+  else if(pushOnHere()) html = `<p class="push-ok">✅ 這支手機已開啟每日提醒</p>
+    <div class="mgmt-btns"><button class="btn" data-act="pushTest">📳 試發一則</button><button class="btn" data-act="pushOff">🔕 關閉提醒</button></div>`;
+  else html = `<button class="btn primary block" data-act="pushOn">🔔 開啟每日提醒</button>`;
+  $('#pushState').innerHTML = html;
+}
+/** 取得這支手機的推播代碼並存到雲端（代碼可能會變，所以每天開 App 時更新一次） */
+async function pushRegister(){
+  const reg = await withTimeout(navigator.serviceWorker.ready, 10000, '背景服務還沒準備好，請重新整理後再試');
+  const token = await withTimeout(store.getPushToken(reg, window.FIREBASE_VAPID), 20000, '取得通知代碼逾時，請確認網路');
+  if(!token) throw new Error('沒有取得通知代碼');
+  const old = store.getPref('pushToken', '');
+  if(old && old !== token) store.removePushToken(old, false);
+  await withTimeout(store.savePushToken(token, {email:UI.email, role:UI.actor, ua:navigator.userAgent.slice(0, 200), updatedAt:nowISO()}), 15000, '儲存逾時，請確認網路');
+  store.setPref('pushToken', token); store.setPref('pushSync', today());
+  return token;
+}
+async function pushOn(){
+  if(PUSH.busy) return;
+  if(!navigator.onLine){ toast('📴 目前離線，連上網路後再開啟', {type:'warn'}); return; }
+  PUSH.busy = true;
+  try {
+    const perm = await Notification.requestPermission();
+    if(perm !== 'granted'){ toast('沒有允許通知，所以提醒沒有開啟', {type:'warn', ms:5000}); return; }
+    $('#pushState').innerHTML = `<p class="push-ok"><span class="spin" aria-hidden="true"></span>設定中，請稍候…</p>`;
+    await pushRegister();
+    toast('🔔 已開啟！每天早上 8 點會提醒你');
+  } catch(e){
+    console.error('開啟提醒失敗', e);
+    toast('開啟失敗：' + (e.code || e.message), {type:'warn', ms:6000});
+  } finally { PUSH.busy = false; renderPush(); }
+}
+async function pushOff(silent){
+  const t = store.getPref('pushToken', '');
+  store.setPref('pushToken', ''); store.setPref('pushSync', '');
+  if(t) await withTimeout(store.removePushToken(t, true), 8000).catch(e => console.warn(e));
+  renderPush();
+  if(!silent) toast('🔕 已關閉這支手機的每日提醒');
+}
+async function pushTest(){
+  try {
+    const reg = await withTimeout(navigator.serviceWorker.ready, 5000);
+    await reg.showNotification('🧊 我家冰箱', {body:'試發成功！每天早上 8 點會像這樣提醒你 👍', icon:'icons/icon-192.png', badge:'icons/icon-192.png', tag:'fridge-test'});
+  } catch(e){ toast('無法顯示通知：' + (e.code || e.message), {type:'warn'}); }
+}
+/** 開 App 時：每天更新一次代碼；如果使用者在手機設定裡把通知關了，就把雲端的代碼移除 */
+async function pushRefresh(){
+  if(!CLOUD || !window.FIREBASE_VAPID || !store.getPref('pushToken', '')) return;
+  if(!pushEnv().api || Notification.permission !== 'granted'){ await pushOff(true); return; }
+  if(store.getPref('pushSync', '') === today() || !navigator.onLine) return;
+  try { await pushRegister(); } catch(e){ console.warn('更新通知代碼失敗', e); }
 }
 async function loadOlder(){
   const list = allHistory(), last = list[list.length - 1];
@@ -2210,6 +2312,9 @@ const ACTIONS = {
   clearAll: () => clearAll(),
   loadOlder: () => loadOlder(),
   memberDel: a => removeMember(a.dataset.email),
+  pushOn: () => pushOn(),
+  pushOff: () => pushOff(false),
+  pushTest: () => pushTest(),
   signIn: async () => {
     try { await store.signIn(); }
     catch(e){
@@ -2220,6 +2325,7 @@ const ACTIONS = {
     const ok = await ask({title:'要登出嗎？', msg:'登出後需要重新用 Google 帳號登入。', buttons:[{label:'取消', value:false}, {label:'登出', value:true, cls:'primary'}]});
     if(!ok) return;
     store.setPref('member', null); closeSheet();
+    if(store.getPref('pushToken', '')) await pushOff(true);   // 登出的手機不再收到家裡的提醒
     try { await store.signOut(); } catch(e){ location.reload(); }
   },
   copyEmail: a => {
@@ -2326,6 +2432,7 @@ function startData(){
     });
     setTimeout(maintenance, 5000);
   }
+  if(CLOUD) setTimeout(pushRefresh, 3000);
 }
 function registerSW(){
   if(!('serviceWorker' in navigator)) return;

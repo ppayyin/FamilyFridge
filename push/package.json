@@ -1,0 +1,9 @@
+{
+  "name": "fridge-daily-push",
+  "private": true,
+  "type": "module",
+  "description": "我家冰箱每日提醒（由 GitHub Actions 執行）",
+  "dependencies": {
+    "firebase-admin": "13.10.0"
+  }
+}

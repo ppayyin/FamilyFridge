@@ -10,6 +10,7 @@
 | `firebase-config.js` | Firebase 專案設定（公開資訊，可放 GitHub） |
 | `firestore.rules` | Firestore 安全規則（貼到 Firebase Console 發布） |
 | `manifest.json`、`sw.js`、`icons/` | PWA：加入主畫面、離線開啟 |
+| `push/daily-push.mjs`、`.github/workflows/daily-push.yml` | 每日提醒（GitHub Actions 每天早上發送推播） |
 | `dev-server.py` | 本機測試伺服器（`python dev-server.py` → http://localhost:8000） |
 
 ## 執行模式
@@ -40,8 +41,26 @@
 | `shopping/{id}` | 補貨清單 |
 | `history/{id}` | 更動紀錄（只能新增） |
 | `meta/settings` | 共用設定（紀錄保留上限） |
+| `pushTokens/{token}` | 每日提醒的推播代碼（每支手機一筆：`email`、`role`、`updatedAt`） |
 
 每筆資料都包含 `actor`（更動角色）與 `updatedAt`（ISO 時間）。安全規則會檢查一般成員寫入的 `actor` 必須等於自己的角色。
+
+## 每日提醒（推播）設定
+
+每天台灣時間約 8:00，由 GitHub Actions（`.github/workflows/daily-push.yml`）執行 `push/daily-push.mjs`。程式會讀取 Firestore，透過 FCM 通知「過期、快過期、快沒了、24 小時內新加入的待買」。沒有要提醒的事項時，當天不會發送。
+
+1. **Web Push 金鑰**：Firebase Console → 專案設定 → Cloud Messaging → 網路設定 → Web Push 憑證 → 產生金鑰組，把公開金鑰填入 `firebase-config.js` 的 `VAPID_KEYS`。這個金鑰可以公開。
+2. **服務帳號金鑰**：Firebase Console → 專案設定 → 服務帳戶 → 產生新的私密金鑰。
+   - 把整份 JSON 內容貼到 GitHub → Settings → Secrets and variables → Actions，存成 `FIREBASE_SA_PROD` 或 `FIREBASE_SA_TEST`。
+   - 貼完後**刪除電腦裡的 JSON 檔**。這把金鑰**絕對不能**放進 repo。
+3. **安全規則**：把最新的 `firestore.rules` 發布到兩個專案。這版加了 `pushTokens` 的權限。
+4. **手動測試**：GitHub → Actions → 每日提醒 → Run workflow，選擇專案與模式。
+   - `dry`：只計算，不發送。
+   - `test`：發一則測試通知。
+   - `daily`：發正式提醒。
+5. **在手機上開啟**：App →「更動紀錄」頁 →「每日提醒」→ 開啟。iPhone 必須先「加入主畫面」，並從主畫面的圖示打開。
+
+注意：repo 是公開的，Actions 執行紀錄任何人都看得到，所以程式只印出數量，不印食材名稱與 Email。公開 repo 超過 60 天沒有任何更新時，GitHub 會自動停用排程，需要到 Actions 頁面重新啟用。
 
 ## 更新版本
 
