@@ -34,7 +34,7 @@
   // 填 null 時，App 不會顯示「每日提醒」開關
   var VAPID_KEYS = {
     test: "BEMj3Gi8Jb4AURsGSHdH_VVqJaIQvesYuPv6YMzmmPbifQoDIuXxLmLtCDpGuM8Iosqf9jcVRg_x5iVVJI458Lg",
-    prod: null
+    prod: "BO0psudFiYz17-nmgKIPYgwDGOeoZ2ZeQdHLCQwo8qoG5IxPRrSF2a52KP8NIJmKzspO_kZyDKMaSeYLiBUtRpY"
   };
 
   // 正式網址使用 prod（若尚未設定則沿用 test）；其他網址（localhost 等）一律使用 test

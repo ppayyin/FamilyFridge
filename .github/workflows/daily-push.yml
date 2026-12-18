@@ -10,9 +10,6 @@ on:
   schedule:
     # GitHub 的排程常會晚 5～20 分鐘，所以設在 UTC 23:50（台灣 7:50），實際大約 8:00 前後送達
     - cron: '50 23 * * *'
-  # ⚠️ 暫時：推送 push-notify 分支時，用「測試專案」自動測試。合併到 main 前要移除這段
-  push:
-    branches: [push-notify]
   workflow_dispatch:
     inputs:
       env:
@@ -49,13 +46,5 @@ jobs:
         working-directory: push
         env:
           FIREBASE_SA: ${{ (github.event_name == 'schedule' || inputs.env == 'prod') && secrets.FIREBASE_SA_PROD || secrets.FIREBASE_SA_TEST }}
-          MODE: ${{ github.event_name == 'schedule' && 'daily' || github.event_name == 'push' && 'test' || inputs.mode }}
-        run: node daily-push.mjs
-      # ⚠️ 暫時：分支測試時，再用測試專案跑一次正式提醒內容。合併到 main 前要移除這段
-      - name: 分支測試｜正式提醒內容
-        if: github.event_name == 'push'
-        working-directory: push
-        env:
-          FIREBASE_SA: ${{ secrets.FIREBASE_SA_TEST }}
-          MODE: daily
+          MODE: ${{ github.event_name == 'schedule' && 'daily' || inputs.mode }}
         run: node daily-push.mjs
