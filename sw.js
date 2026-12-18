@@ -5,7 +5,7 @@
  * - Firestore / Google 登入等 API 請求一律不攔截（由 Firebase 自己處理離線）
  * 更新網頁檔案後，請把 VERSION 加 1，讓舊快取被清除。
  */
-const VERSION = 'v2.0.1';
+const VERSION = 'v2.0.2';
 const SHELL = 'fridge-shell-' + VERSION;
 const CDN = 'fridge-cdn-v1';
 const SHELL_FILES = [
