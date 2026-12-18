@@ -586,7 +586,7 @@ const ZONES = [
   {id:'shelf2', door:'body', group:'冷藏室・層架', name:'第2層', sub:'玻璃架', short:'冷藏・第2層', kind:'z-shelf', cap:30},
   {id:'shelf3', door:'body', group:'冷藏室・層架', name:'第3層', sub:'即鮮 2℃', short:'冷藏・第3層即鮮', kind:'z-shelf z-chill', cap:30},
   {id:'shelf4', door:'body', group:'冷藏室・層架', name:'第4層', sub:'鍋具熟食', short:'冷藏・第4層', kind:'z-shelf', cap:30},
-  {id:'vacuum', door:'body', group:'冷藏室・層架', name:'白金真空冰溫室', sub:'±1℃', short:'真空冰溫室', kind:'z-vacuum', cap:6},
+  {id:'vacuum', door:'body', group:'冷藏室・層架', name:'白金真空冰溫室', sub:'±1℃', short:'真空冰溫室', kind:'z-vacuum', cap:15},
   {id:'doorR1', door:'fridgeR', group:'冷藏室・右門', name:'右門上段', sub:'小瓶', short:'冷藏・右門上段', kind:'z-bin', cap:16},
   {id:'doorR2', door:'fridgeR', group:'冷藏室・右門', name:'右門中段', sub:'蛋架', short:'冷藏・右門蛋架', kind:'z-bin z-egg', cap:16},
   {id:'doorR3', door:'fridgeR', group:'冷藏室・右門', name:'右門下段', sub:'大瓶', short:'冷藏・右門下段', kind:'z-bin', cap:16},
@@ -1786,7 +1786,7 @@ async function shopClear(){
 /* =========================================================
    10. 更動紀錄、帳號、家庭成員與資料管理
    ========================================================= */
-const PER_PAGE = 30;
+const PER_PAGE = 5;   // 更動紀錄每頁筆數
 function initLogPanel(){
   $('#panel-log').innerHTML = `
     <h2>📋 更動紀錄</h2>
