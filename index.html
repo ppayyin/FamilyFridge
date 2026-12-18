@@ -335,7 +335,12 @@ body.is-dragging,body.is-dragging *{user-select:none;-webkit-user-select:none;cu
 .sheet::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:#d5cfc4;margin:2px auto 8px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 @media (min-width:900px){.sheet-ov{align-items:center}.sheet{border-radius:20px;max-height:88vh}}
-.sh-head{display:flex;align-items:center;gap:10px}
+.sh-head{display:flex;align-items:center;gap:10px;padding-right:48px}
+.sheet-bar{position:sticky;top:0;z-index:5;height:0}
+.x-btn{position:absolute;top:-4px;right:-4px;width:44px;height:44px;border-radius:50%;background:#fff;color:var(--ink2);font-size:18px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.15);display:grid;place-items:center}
+.x-btn:active{transform:scale(.94)}
+.dlg{position:relative}
+.dlg-x{top:8px;right:8px;width:40px;height:40px;box-shadow:none;background:#f3f0ea}
 .sh-emo{font-size:34px;width:54px;height:54px;display:grid;place-items:center;background:#fff;border-radius:14px;box-shadow:var(--shadow);flex-shrink:0}
 .sh-title{flex:1;min-width:0}
 .sh-title h3{font-size:19px;word-break:break-all;line-height:1.25}
@@ -346,7 +351,21 @@ body.is-dragging,body.is-dragging *{user-select:none;-webkit-user-select:none;cu
 .qty-now{display:flex;align-items:baseline;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .qty-now small{color:var(--muted);font-size:12px;margin-right:4px}
 .qty-now b{font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
-.qty-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qty-btns{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.qty-btns.n5{grid-template-columns:repeat(3,1fr)}
+.qty-btns.n5 .qcustom{grid-column:span 2}
+.qcustom{background:#fff!important;color:var(--ink)!important;border-color:var(--line)!important}
+.qty-tip{font-size:12px;color:var(--muted);margin:8px 0 0;text-align:center}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#ece8e0;border-radius:12px;padding:4px;margin-bottom:10px}
+.seg button{min-height:44px;border-radius:9px;font-weight:700;color:var(--ink2)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+.cq-now{margin:0 0 10px!important}
+.cq-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cq-row input{flex:1;min-width:0;min-height:52px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:22px!important;font-weight:700;background:#fcfbf9}
+.cq-row input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.cq-row span{font-size:17px;font-weight:700}
+.cq-picks{margin-bottom:8px}
+.cq-preview{font-weight:700;color:#1f5677!important;background:var(--accent-soft);border-radius:10px;padding:8px 12px;margin:0 0 14px!important}
 .qbtn{min-height:58px;border-radius:14px;background:var(--accent-soft);color:#1f5677;font-size:19px;font-weight:800;border:1.5px solid #c5dcec}
 .qbtn:active{transform:scale(.96);background:#d3e6f3}
 .qbtn:disabled{opacity:.4}
@@ -368,7 +387,7 @@ details.sh-edit[open] summary::after{content:'▴'}
 /* 對話框 */
 .dlg-ov{z-index:200;align-items:center;padding:16px}
 .dlg{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:420px;box-shadow:0 20px 40px rgba(0,0,0,.25);animation:up .22s}
-.dlg h3{margin:0 0 6px;font-size:17px}
+.dlg h3{margin:0 0 6px;font-size:17px;padding-right:40px}
 .dlg p{margin:0 0 16px;color:var(--ink2);white-space:pre-line}
 .dlg-btns{display:flex;flex-wrap:wrap;gap:8px}
 .dlg-btns .btn{flex:1 1 auto}
@@ -469,6 +488,15 @@ body.gated .app-head,body.gated main,body.gated .bottom-nav{display:none!importa
 .mform input{grid-column:1/-1;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:#fff}
 .mform input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 #histMore{margin:0 0 10px}
+.guide summary{font-size:16px;font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::after{content:'▾';margin-left:auto;color:var(--muted)}
+.guide details[open] summary::after{content:'▴'}
+.guide ol{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
+.guide li{font-size:15.5px;line-height:1.6}
+.guide .eg{display:block;font-size:14px;color:var(--ink2);background:#f6f4ef;border-radius:8px;padding:6px 10px;margin-top:4px}
+.guide .eg.warn{background:var(--soon-bg);color:#6b4300}
+.guide-foot{font-size:13.5px!important;margin:12px 0 0!important}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -554,25 +582,26 @@ const ACTORS = [
 const DOORS = ['fridgeL','fridgeR','ice','quick','freezer','veg'];
 
 /* door：該區屬於哪一扇門／抽屜；body = 冷藏主體（任一冷藏門開啟即可見） */
+/* 存放區設定：cap = 建議容量（超過只會提醒、不會擋住新增），要調整直接改這裡的數字 */
 const ZONES = [
-  {id:'doorL1', door:'fridgeL', group:'冷藏室・左門', name:'左門上段', sub:'小瓶罐', short:'冷藏・左門上段', kind:'z-bin', cap:6},
-  {id:'doorL2', door:'fridgeL', group:'冷藏室・左門', name:'左門中段', sub:'醬料', short:'冷藏・左門中段', kind:'z-bin', cap:6},
-  {id:'doorL3', door:'fridgeL', group:'冷藏室・左門', name:'左門下段', sub:'瓶架', short:'冷藏・左門下段', kind:'z-bin', cap:6},
-  {id:'shelf1', door:'body', group:'冷藏室・層架', name:'第1層', sub:'強化玻璃', short:'冷藏・第1層', kind:'z-shelf', cap:8},
-  {id:'shelf2', door:'body', group:'冷藏室・層架', name:'第2層', sub:'玻璃架', short:'冷藏・第2層', kind:'z-shelf', cap:8},
-  {id:'shelf3', door:'body', group:'冷藏室・層架', name:'第3層', sub:'即鮮 2℃', short:'冷藏・第3層即鮮', kind:'z-shelf z-chill', cap:8},
-  {id:'shelf4', door:'body', group:'冷藏室・層架', name:'第4層', sub:'鍋具熟食', short:'冷藏・第4層', kind:'z-shelf', cap:8},
-  {id:'vacuum', door:'body', group:'冷藏室・層架', name:'白金真空冰溫室', sub:'±1℃', short:'真空冰溫室', kind:'z-vacuum', cap:6},
-  {id:'doorR1', door:'fridgeR', group:'冷藏室・右門', name:'右門上段', sub:'小瓶', short:'冷藏・右門上段', kind:'z-bin', cap:6},
-  {id:'doorR2', door:'fridgeR', group:'冷藏室・右門', name:'右門中段', sub:'蛋架', short:'冷藏・右門蛋架', kind:'z-bin z-egg', cap:6},
-  {id:'doorR3', door:'fridgeR', group:'冷藏室・右門', name:'右門下段', sub:'大瓶', short:'冷藏・右門下段', kind:'z-bin', cap:6},
+  {id:'doorL1', door:'fridgeL', group:'冷藏室・左門', name:'左門上段', sub:'小瓶罐', short:'冷藏・左門上段', kind:'z-bin', cap:16},
+  {id:'doorL2', door:'fridgeL', group:'冷藏室・左門', name:'左門中段', sub:'醬料', short:'冷藏・左門中段', kind:'z-bin', cap:16},
+  {id:'doorL3', door:'fridgeL', group:'冷藏室・左門', name:'左門下段', sub:'瓶架', short:'冷藏・左門下段', kind:'z-bin', cap:16},
+  {id:'shelf1', door:'body', group:'冷藏室・層架', name:'第1層', sub:'強化玻璃', short:'冷藏・第1層', kind:'z-shelf', cap:30},
+  {id:'shelf2', door:'body', group:'冷藏室・層架', name:'第2層', sub:'玻璃架', short:'冷藏・第2層', kind:'z-shelf', cap:30},
+  {id:'shelf3', door:'body', group:'冷藏室・層架', name:'第3層', sub:'即鮮 2℃', short:'冷藏・第3層即鮮', kind:'z-shelf z-chill', cap:30},
+  {id:'shelf4', door:'body', group:'冷藏室・層架', name:'第4層', sub:'鍋具熟食', short:'冷藏・第4層', kind:'z-shelf', cap:30},
+  {id:'vacuum', door:'body', group:'冷藏室・層架', name:'白金真空冰溫室', sub:'±1℃', short:'真空冰溫室', kind:'z-vacuum', cap:10},
+  {id:'doorR1', door:'fridgeR', group:'冷藏室・右門', name:'右門上段', sub:'小瓶', short:'冷藏・右門上段', kind:'z-bin', cap:16},
+  {id:'doorR2', door:'fridgeR', group:'冷藏室・右門', name:'右門中段', sub:'蛋架', short:'冷藏・右門蛋架', kind:'z-bin z-egg', cap:16},
+  {id:'doorR3', door:'fridgeR', group:'冷藏室・右門', name:'右門下段', sub:'大瓶', short:'冷藏・右門下段', kind:'z-bin', cap:16},
   {id:'ice',    door:'ice',     group:'製冰室 21L', name:'製冰室', sub:'冰塊・冰磚', short:'製冰室', kind:'z-tray', cap:4},
-  {id:'quick',  door:'quick',   group:'急速冷凍室 35L', name:'急速冷凍', sub:'鋁製托盤', short:'急速冷凍室', kind:'z-tray z-alu', cap:6},
-  {id:'frzTop', door:'freezer', group:'冷凍室 117L', name:'上盤', short:'冷凍・上盤', kind:'z-tray', cap:10},
-  {id:'frzMid', door:'freezer', group:'冷凍室 117L', name:'中層', short:'冷凍・中層', kind:'z-tray', cap:10},
-  {id:'frzBot', door:'freezer', group:'冷凍室 117L', name:'下層', short:'冷凍・下層', kind:'z-tray', cap:10},
-  {id:'vegTop', door:'veg',     group:'蔬果室 117L', name:'上層滑動盒', sub:'小蔬果', short:'蔬果・上層滑動盒', kind:'z-tray z-veg', cap:8},
-  {id:'vegBot', door:'veg',     group:'蔬果室 117L', name:'下層深抽屜', sub:'葉菜・直立', short:'蔬果・下層深抽屜', kind:'z-tray z-veg', cap:10},
+  {id:'quick',  door:'quick',   group:'急速冷凍室 35L', name:'急速冷凍', sub:'鋁製托盤', short:'急速冷凍室', kind:'z-tray z-alu', cap:16},
+  {id:'frzTop', door:'freezer', group:'冷凍室 117L', name:'上盤', short:'冷凍・上盤', kind:'z-tray', cap:20},
+  {id:'frzMid', door:'freezer', group:'冷凍室 117L', name:'中層', short:'冷凍・中層', kind:'z-tray', cap:20},
+  {id:'frzBot', door:'freezer', group:'冷凍室 117L', name:'下層', short:'冷凍・下層', kind:'z-tray', cap:20},
+  {id:'vegTop', door:'veg',     group:'蔬果室 117L', name:'上層滑動盒', sub:'小蔬果', short:'蔬果・上層滑動盒', kind:'z-tray z-veg', cap:16},
+  {id:'vegBot', door:'veg',     group:'蔬果室 117L', name:'下層深抽屜', sub:'葉菜・直立', short:'蔬果・下層深抽屜', kind:'z-tray z-veg', cap:20},
 ];
 const ZMAP = Object.fromEntries(ZONES.map(z => [z.id, z]));
 const FRIDGE_DOORS = ['fridgeL','body','fridgeR'];
@@ -594,13 +623,24 @@ const PRESETS = [
   {name:'剩菜便當', emoji:'🍱', days:2, zone:'shelf4', qty:1, unit:'盒'},
   {name:'生鮮肉片', emoji:'🥩', days:4, zone:'vacuum', qty:300, unit:'g'},
   {name:'冰塊', emoji:'🧊', days:30, zone:'ice', qty:1, unit:'盒'},
-  {name:'冷凍水餃', emoji:'🥟', days:60, zone:'frzMid', qty:1, unit:'包'},
-  {name:'冷凍雞胸肉', emoji:'🍗', days:45, zone:'frzBot', qty:2, unit:'包'},
 ];
 const EMOJIS = ['🥛','🥚','🥬','🥦','🥕','🍅','🧅','🥔','🌽','🍄','🥒','🍎','🍌','🍇','🍓','🍊','🍋','🍉','🫙','🧈','🧀','🍱','🍲','🍛','🥩','🍗','🐟','🦐','🥟','🧊','🍦','🍰','🍮','🥤','🧃','🍵','🍺','🍞','🥣','🌶️'];
 const UNITS = ['瓶','顆','包','盒','罐','把','個','片','條','g','ml'];
-const TAGS = ['爸爸的','媽媽的','姊姊的','妹妹的','弟弟的','今晚要煮','已開封'];
-const WEIGHT_UNITS = new Set(['g','公克','克','ml','毫升','cc']);
+const TAGS = ['爸爸的','媽媽的','姊姊的','妹妹的','弟弟的','波比的','今晚要煮','已開封'];
+/* 單位分類（決定減量按鈕）。不在清單內的單位一律當作「可切分」 */
+const UNIT_KINDS = {
+  split: ['顆','瓶','罐','盒','包','把','條','根','鍋','袋','塊'],   // 可以切分
+  whole: ['個','片','粒','支'],                                      // 不太會切分
+  small: ['g','公克','克','ml','毫升','cc'],                         // 小重量／容量
+  big:   ['kg','公斤','l','公升']                                    // 大重量／容量
+};
+const QTY_BUTTONS = {
+  split: [['-0.5','−0.5'], ['-1','−1'], ['half','剩一半'], ['custom','自訂']],
+  whole: [['-1','−1'], ['-2','−2'], ['half','剩一半'], ['custom','自訂']],
+  small: [['-50','−50'], ['-100','−100'], ['-250','−250'], ['half','剩一半'], ['custom','自訂']],
+  big:   [['-0.1','−0.1'], ['-0.25','−0.25'], ['-0.5','−0.5'], ['half','剩一半'], ['custom','自訂']]
+};
+const QTY_PICKS = {split:[0.25, 0.5, 0.75, 1], whole:[1, 2, 3, 5], small:[50, 100, 200, 500], big:[0.1, 0.25, 0.5, 1]};
 /* 補貨清單同義詞（智慧合併用；單字詞需完全相同才算） */
 const SYNONYMS = [
   ['牛奶','鮮奶','鮮乳','牛乳'], ['雞蛋','蛋','土雞蛋'], ['高麗菜','甘藍','包心菜','捲心菜'],
@@ -644,7 +684,12 @@ function statusOf(d){ return d > 3 ? 'fresh' : d >= 1 ? 'soon' : 'expired'; }
 function status(it){ return statusOf(daysLeft(it)); }
 function daysText(d){ return d > 0 ? `剩 ${d} 天` : d === 0 ? '今天到期' : `已過期 ${-d} 天`; }
 function daysShort(d){ return d > 0 ? `剩${d}天` : d === 0 ? '今天到期' : `過期${-d}天`; }
-function isWeight(unit){ return WEIGHT_UNITS.has(String(unit || '').trim().toLowerCase()); }
+function unitKind(unit){
+  const u = String(unit || '').trim().toLowerCase();
+  for(const k of ['small','big','whole']) if(UNIT_KINDS[k].includes(u)) return k;
+  return 'split';
+}
+function isWeight(unit){ const k = unitKind(unit); return k === 'small' || k === 'big'; }
 /* 快沒了：重量／容量剩 20% 以下；計數單位剩 1 以下（原本只有 1 個的，吃掉一部分才算） */
 function isLow(it){
   if(isWeight(it.unit)) return it.initQty > 0 && it.qty <= it.initQty * 0.2;
@@ -1398,8 +1443,8 @@ function prefillAdd(s){
    8. 編輯抽屜
    ========================================================= */
 function sheetTopHTML(it){
-  const st = status(it), d = daysLeft(it), w = isWeight(it.unit);
-  const btns = w ? [['m50','−50'],['m100','−100'],['half','吃一半']] : [['m1','−1'],['m05','−0.5'],['half','吃一半']];
+  const st = status(it), d = daysLeft(it);
+  const btns = QTY_BUTTONS[unitKind(it.unit)];
   let restock;
   if(it.staple) restock = `<div class="hint">♻️ 常備品：吃完或丟棄時會自動加入補貨清單</div>`;
   else if(onShoppingList(it.name)) restock = `<div class="hint">🛒 已在補貨清單中</div>`;
@@ -1410,12 +1455,12 @@ function sheetTopHTML(it){
     <span class="sh-emo">${esc(it.emoji)}</span>
     <div class="sh-title"><h3>${esc(it.name)}</h3>
       <p><span>📍 ${esc(ZMAP[it.zone].short)}</span><span class="days st-${st}">${daysText(d)}</span><span>到期 ${md(it.expDate)}</span></p></div>
-    <button class="icon-btn" data-act="closeSheet" aria-label="關閉">✕</button>
   </div>
   <div class="sh-meta">最後更動：${actorEmo(it.actor)} ${esc(it.actor)}・${fmtTime(it.updatedAt)}　｜　購買 ${md(it.buyDate)}</div>
   <section class="sh-qty">
     <div class="qty-now"><small>目前數量</small><b>${fmtQty(it.qty)}</b><span>${esc(it.unit)}</span></div>
-    <div class="qty-btns">${btns.map(([k, l]) => `<button class="qbtn" data-act="qty" data-mode="${k}" ${it.qty <= 0 ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+    <div class="qty-btns n${btns.length}">${btns.map(([k, l]) => `<button class="qbtn ${k === 'custom' ? 'qcustom' : ''}" data-act="qty" data-mode="${k}" ${it.qty <= 0 && k !== 'custom' ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+    <p class="qty-tip">按一下就馬上生效（不用存檔），請不要連按</p>
   </section>
   <div class="sh-row"><button class="toggle ${it.opened ? 'on' : ''}" data-act="toggleOpened" aria-pressed="${it.opened}">${it.opened ? '🟠 已開封（點一下取消）' : '⚪ 標記為已開封'}</button></div>
   ${restock}
@@ -1425,7 +1470,7 @@ function openItemSheet(id){
   const it = findItem(id); if(!it || it.deleted) return;
   UI.sheetItemId = id;
   const sh = $('#sheet .sheet');
-  sh.innerHTML = `<div id="shTop"></div>
+  sh.innerHTML = `<div class="sheet-bar"><button class="x-btn" data-act="closeSheet" aria-label="關閉">✕</button></div><div id="shTop"></div>
     <details class="sh-edit"><summary>✏️ 編輯詳細資料（名稱、數量、效期、備註…）</summary>
       <form class="item-form" id="editForm" novalidate>${formHTML()}</form>
       <button class="btn primary block mt" data-act="saveEdit">💾 儲存變更</button>
@@ -1456,12 +1501,21 @@ function syncEditField(k, v){ const el = $(`#editForm [data-f="${k}"]`); if(el){
 
 async function adjustQty(mode){
   const it = findItem(UI.sheetItemId); if(!it) return;
+  if(mode === 'custom'){
+    const next = await qtyDialog(it);
+    if(next === null) return;
+    return setQty(it, next, '（自訂）');
+  }
+  const next = mode === 'half' ? it.qty / 2 : it.qty + Number(mode);
+  return setQty(it, next, mode === 'half' ? '（剩一半）' : '');
+}
+async function setQty(it, next, note){
   const old = it.qty;
-  const ops = {m1:q => q - 1, m05:q => q - 0.5, m50:q => q - 50, m100:q => q - 100, half:q => q / 2};
-  it.qty = Math.max(0, round2(ops[mode](old)));
+  it.qty = Math.max(0, round2(next));
   if(it.qty === old) return;
+  if(it.qty > it.initQty) it.initQty = it.qty;
   touch(it);
-  log('減量', it.name, `${fmtQty(old)} → ${fmtQty(it.qty)} ${it.unit}${mode === 'half' ? '（吃一半）' : ''}`);
+  log(it.qty < old ? '減量' : '調整數量', it.name, `${fmtQty(old)} → ${fmtQty(it.qty)} ${it.unit}${note}`);
   commit();
   syncEditField('qty', it.qty);
   if(it.qty === 0){
@@ -1469,6 +1523,59 @@ async function adjustQty(mode){
       buttons:[{label:'先保留', value:'keep'}, {label:'✅ 已吃完', value:'eat', cls:'primary'}]});
     if(r === 'eat') finishItem(it.id, 'eaten');
   }
+}
+/* 自訂數量視窗：「用掉多少」或「還剩多少」；回傳新的數量，取消則回傳 null */
+function qtyDialog(it){
+  return new Promise(res => {
+    const ov = $('#dialog'), box = ov.querySelector('.dlg');
+    const picks = QTY_PICKS[unitKind(it.unit)];
+    let mode = 'use';
+    box.innerHTML = `<button class="x-btn dlg-x" data-r="cancel" aria-label="關閉">✕</button><h3>自訂數量：${esc(it.emoji)} ${esc(it.name)}</h3>
+      <p class="cq-now">目前 <b>${fmtQty(it.qty)}</b> ${esc(it.unit)}</p>
+      <div class="seg" role="tablist">
+        <button type="button" class="on" data-mode="use">用掉多少</button>
+        <button type="button" data-mode="left">還剩多少</button>
+      </div>
+      <div class="cq-row"><input id="cqVal" type="number" inputmode="decimal" min="0" step="any" aria-label="數量"><span>${esc(it.unit)}</span></div>
+      <div class="chips cq-picks">${picks.map(v => `<button type="button" class="chip" data-v="${v}">${v}</button>`).join('')}</div>
+      <p class="cq-preview" id="cqPrev"></p>
+      <div class="dlg-btns"><button class="btn" data-r="cancel">取消</button><button class="btn primary" data-r="ok">確定</button></div>`;
+    const inp = box.querySelector('#cqVal'), prev = box.querySelector('#cqPrev');
+    const calc = () => {
+      const v = parseFloat(inp.value);
+      if(isNaN(v) || v < 0) return null;
+      return round2(mode === 'use' ? Math.max(0, it.qty - v) : v);
+    };
+    const update = () => {
+      const n = calc();
+      prev.textContent = n === null ? '請輸入數字' : (mode === 'use' ? `用掉後剩 ${fmtQty(n)} ${it.unit}` : `改成剩 ${fmtQty(n)} ${it.unit}`);
+      if(n !== null && mode === 'use' && parseFloat(inp.value) > it.qty) prev.textContent += '（超過目前數量，會變成 0）';
+    };
+    const done = v => { ov.hidden = true; ov.onclick = null; document.removeEventListener('keydown', kd, true); res(v); };
+    const kd = e => {
+      if(e.key === 'Escape'){ e.stopPropagation(); done(null); }
+      if(e.key === 'Enter' && e.target === inp){ e.preventDefault(); const n = calc(); if(n !== null) done(n); }
+    };
+    ov.onclick = e => {
+      const b = e.target.closest('button');
+      if(!b){ if(e.target === ov) done(null); return; }
+      if(b.dataset.mode){
+        mode = b.dataset.mode;
+        box.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+        update(); inp.focus();
+      } else if(b.dataset.v){ inp.value = b.dataset.v; update(); }
+      else if(b.dataset.r === 'cancel') done(null);
+      else if(b.dataset.r === 'ok'){
+        const n = calc();
+        if(n === null){ prev.textContent = '請先輸入數字'; inp.focus(); return; }
+        done(n);
+      }
+    };
+    inp.addEventListener('input', update);
+    document.addEventListener('keydown', kd, true);
+    ov.hidden = false; update();
+    setTimeout(() => inp.focus(), 50);
+  });
 }
 function toggleOpened(){
   const it = findItem(UI.sheetItemId); if(!it) return;
@@ -1500,7 +1607,8 @@ async function saveEdit(){
   log(ch.length === 1 && moved ? '移動' : '修改', it.name, ch.join('；'));
   if(moved){ UI.doors[openKey(ZMAP[it.zone])] = true; saveDoors(); }
   commit();
-  toast('💾 已儲存變更');
+  closeSheet();
+  toast(`💾 已儲存：${it.name}`);
   if(it.qty === 0){
     const a = await ask({title:`「${it.name}」用完了嗎？`, msg:'數量為 0。',
       buttons:[{label:'先保留', value:'keep'}, {label:'✅ 已吃完', value:'eat', cls:'primary'}]});
@@ -1683,7 +1791,7 @@ async function shopClear(){
 /* =========================================================
    10. 更動紀錄、帳號、家庭成員與資料管理
    ========================================================= */
-const PER_PAGE = 30;
+const PER_PAGE = 5;   // 更動紀錄每頁筆數
 function initLogPanel(){
   $('#panel-log').innerHTML = `
     <h2>📋 更動紀錄</h2>
@@ -1721,6 +1829,25 @@ function initLogPanel(){
           <option value="300">最近 300 筆</option><option value="1000">最近 1000 筆</option>
         </select>
       </label>
+    </section>
+    <section class="mgmt guide" id="guideBox">
+      <details open>
+        <summary>📖 使用說明</summary>
+        <ol>
+          <li><b>🧊 看冰箱</b>：點門或抽屜就會打開，再點一次關上。
+            <span class="eg">🟢 綠色＝新鮮　🟡 黃色＝快過期　🔴 紅色＝過期了</span></li>
+          <li><b>➕ 買東西回來</b>：按下面的「採買入庫」→ 點常見食材或自己打名稱 → 按「儲存」。
+            <span class="eg">例：買了 2 盒豆腐 → 名稱「豆腐」、數量「2」、單位「盒」</span>
+            <span class="eg warn">⚠️ 新的東西一定要從「採買入庫」加，不要點舊的食材去改名字，不然會把舊的蓋掉</span></li>
+          <li><b>✂️ 用掉一些</b>：點那樣食材 → 按「−1」、「−0.5」或「剩一半」，按一下就算一次，不用存檔。
+            <span class="eg">例：1 顆高麗菜煮了 3/4 → 按「自訂」→「用掉多少」填 0.75 → 確定，剩 0.25 顆</span></li>
+          <li><b>✅ 吃完、丟掉</b>：點食材 → 按「已吃完」或「已丟棄」。按錯了，馬上按下方跳出來的「復原」。</li>
+          <li><b>📦 換位置</b>：點食材 → 在「移到」選新的位置。</li>
+          <li><b>🛒 要買的東西</b>：按「補貨清單」打名稱加入，買到後點左邊的方框打勾。</li>
+          <li><b>⚠️ 最上面的提醒</b>：快過期的東西會排在最上面，點它就能處理。</li>
+        </ol>
+        <p class="guide-foot">家人改了什麼，畫面會自動更新；誰做了什麼，都記在這一頁上方的紀錄裡。</p>
+      </details>
     </section>`;
   $('#memberForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -1907,12 +2034,13 @@ async function maintenance(){
 function ask({title, msg = '', buttons}){
   return new Promise(res => {
     const ov = $('#dialog'), box = ov.querySelector('.dlg');
-    box.innerHTML = `<h3>${esc(title)}</h3>${msg ? `<p>${esc(msg)}</p>` : ''}<div class="dlg-btns">${buttons.map((b, i) =>
+    box.innerHTML = `<button class="x-btn dlg-x" data-x="1" aria-label="關閉">✕</button><h3>${esc(title)}</h3>${msg ? `<p>${esc(msg)}</p>` : ''}<div class="dlg-btns">${buttons.map((b, i) =>
       `<button class="btn ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div>`;
     ov.hidden = false;
     const done = v => { ov.hidden = true; ov.onclick = null; document.removeEventListener('keydown', kd, true); res(v); };
     const kd = e => { if(e.key === 'Escape'){ e.stopPropagation(); done(null); } };
     ov.onclick = e => {
+      if(e.target.closest('[data-x]')){ done(null); return; }
       const b = e.target.closest('[data-i]');
       if(b) done(buttons[+b.dataset.i].value); else if(e.target === ov) done(null);
     };
