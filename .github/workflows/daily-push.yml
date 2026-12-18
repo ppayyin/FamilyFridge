@@ -1,0 +1,50 @@
+# 我家冰箱｜每日提醒
+# - 每天台灣時間約 8:00 自動執行（正式專案）
+# - 也可以在 GitHub → Actions → 每日提醒 → Run workflow 手動執行（可選測試／正式、模式）
+# 需要的 Secrets（Settings → Secrets and variables → Actions）：
+#   FIREBASE_SA_PROD：正式專案的服務帳號金鑰（整份 JSON）
+#   FIREBASE_SA_TEST：測試專案的服務帳號金鑰（整份 JSON）
+name: 每日提醒
+
+on:
+  schedule:
+    # GitHub 的排程常會晚 5～20 分鐘，所以設在 UTC 23:50（台灣 7:50），實際大約 8:00 前後送達
+    - cron: '50 23 * * *'
+  workflow_dispatch:
+    inputs:
+      env:
+        description: '專案'
+        type: choice
+        options: [test, prod]
+        default: test
+      mode:
+        description: 'daily＝正式提醒｜test＝測試通知｜dry＝只計算不發送'
+        type: choice
+        options: [dry, test, daily]
+        default: dry
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-push
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 安裝套件
+        working-directory: push
+        run: npm install --omit=dev --no-audit --no-fund
+      - name: 發送提醒
+        working-directory: push
+        env:
+          FIREBASE_SA: ${{ (github.event_name == 'schedule' || inputs.env == 'prod') && secrets.FIREBASE_SA_PROD || secrets.FIREBASE_SA_TEST }}
+          MODE: ${{ github.event_name == 'schedule' && 'daily' || inputs.mode }}
+        run: node daily-push.mjs

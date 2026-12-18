@@ -1,0 +1,8 @@
+# 推播程式的套件（GitHub Actions 執行時會自己安裝）
+push/node_modules/
+push/package-lock.json
+
+# 服務帳號金鑰：絕對不能上傳！只放在 GitHub Secrets
+*firebase-adminsdk*.json
+service-account*.json
+*.key.json

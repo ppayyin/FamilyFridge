@@ -29,9 +29,18 @@
     }
   };
 
+  // 推播用的 Web Push 公開金鑰（VAPID，可以公開）
+  // 取得方式：Firebase Console → 專案設定 → Cloud Messaging → 網路設定 → Web Push 憑證 → 產生金鑰組
+  // 填 null 時，App 不會顯示「每日提醒」開關
+  var VAPID_KEYS = {
+    test: "BEMj3Gi8Jb4AURsGSHdH_VVqJaIQvesYuPv6YMzmmPbifQoDIuXxLmLtCDpGuM8Iosqf9jcVRg_x5iVVJI458Lg",
+    prod: "BO0psudFiYz17-nmgKIPYgwDGOeoZ2ZeQdHLCQwo8qoG5IxPRrSF2a52KP8NIJmKzspO_kZyDKMaSeYLiBUtRpY"
+  };
+
   // 正式網址使用 prod（若尚未設定則沿用 test）；其他網址（localhost 等）一律使用 test
   var isProdHost = location.hostname === 'ppayyin.github.io';
   var env = isProdHost && FIREBASE_ENVS.prod ? 'prod' : 'test';
   window.FIREBASE_ENV = env;
   window.FIREBASE_CONFIG = FIREBASE_ENVS[env];
+  window.FIREBASE_VAPID = VAPID_KEYS[env];
 })();

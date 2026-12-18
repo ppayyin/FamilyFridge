@@ -78,5 +78,15 @@ service cloud.firestore {
       allow read: if isMember();
       allow write: if isAdmin();
     }
+
+    // 每日提醒的推播代碼（文件 ID = 代碼；每支手機一筆）
+    // 只能登記成自己的 Email；GitHub Actions 用服務帳號發送，不受這些規則限制
+    match /pushTokens/{token} {
+      allow create, update: if isMember()
+        && request.resource.data.email == myEmail()
+        && request.resource.data.token == token
+        && request.resource.data.updatedAt is string;
+      allow get, delete: if isMember() && (resource.data.email == myEmail() || isAdmin());
+    }
   }
 }
