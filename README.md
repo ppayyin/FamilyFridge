@@ -10,7 +10,7 @@
 | `firebase-config.js` | Firebase 專案設定與 Web Push 公開金鑰（公開資訊，可放 GitHub） |
 | `firestore.rules` | Firestore 安全規則（貼到 Firebase Console 發布） |
 | `manifest.json`、`sw.js`、`icons/` | PWA：加入主畫面、離線開啟 |
-| `worker/` | 每日提醒：Cloudflare Worker，每天 08:00 發送推播 |
+| `worker/` | 每日提醒：Cloudflare Worker，每天 17:00 發送推播 |
 | `push/daily-push.mjs`、`.github/workflows/daily-push.yml` | 每日提醒的手動備援（GitHub Actions） |
 | `dev-server.py` | 本機測試伺服器（`python dev-server.py` → http://localhost:8000） |
 
@@ -48,7 +48,7 @@
 
 ## 每日提醒（推播）設定
 
-每天台灣時間 08:00，由 **Cloudflare Worker**（`worker/`）讀取 Firestore，再透過 FCM 通知「過期、快過期、快沒了、24 小時內新加入的待買」。沒有要提醒的事項時，當天不會發送。Cloudflare 免費方案不需要信用卡。
+每天台灣時間 17:00（下午 5 點），由 **Cloudflare Worker**（`worker/`）讀取 Firestore，再透過 FCM 通知「過期、快過期、快沒了、24 小時內新加入的待買」。沒有要提醒的事項時，當天不會發送。Cloudflare 免費方案不需要信用卡。
 
 GitHub Actions 的排程實測會晚 2～3 小時，所以改成由 Worker 負責。原本的 `push/daily-push.mjs` 保留下來，當作「手動備援」。
 
@@ -72,7 +72,7 @@ GitHub Actions 的排程實測會晚 2～3 小時，所以改成由 Worker 負�
    - `daily`：發正式提醒。
 
    網址或 key 不對時，一律回 404。
-4. 排程時間在 `worker/wrangler.jsonc` 的 `crons` 設定，使用 UTC。`0 0 * * *` 就是台灣 08:00。
+4. 排程時間在 `worker/wrangler.jsonc` 的 `crons` 設定，使用 UTC。`0 9 * * *` 就是台灣 17:00。
 5. 執行紀錄：Worker → 觀察（Observability／Logs）。紀錄只有數量，不含食材名稱和 Email。
 
 修改 `worker/` 之後，合併到 `main`，Cloudflare 就會自動重新部署。本機測試指令：`node worker/test/test.mjs`（使用假的伺服器，不需要金鑰）。

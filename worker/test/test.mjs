@@ -11,7 +11,7 @@ const { privateKey, publicKey } = generateKeyPairSync('rsa', {
 });
 const SA = { project_id: 'fake-proj', client_email: 'sa@fake-proj.iam.gserviceaccount.com', private_key: privateKey };
 const ENV = { FIREBASE_SA: JSON.stringify(SA) };
-const NOW = new Date('2026-12-21T00:05:00Z');   // 台灣 12/21 08:05
+const NOW = new Date('2026-12-21T09:05:00Z');   // 台灣 12/21 17:05
 
 const S = v => ({ stringValue: v });
 const item = (name, exp, qty = 2, initQty = 2, unit = '個') => ({ document: { name: 'x', fields: { name: S(name), expDate: S(exp), qty: { integerValue: String(qty) }, initQty: { integerValue: String(initQty) }, unit: S(unit) } } });

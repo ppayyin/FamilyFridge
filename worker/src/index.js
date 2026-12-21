@@ -1,6 +1,6 @@
 /*
  * 我家冰箱｜每日提醒 Cloudflare Worker
- * - 排程：每天 UTC 00:00（台灣 08:00）自動執行（時間設定在 wrangler.jsonc）
+ * - 排程：每天 UTC 09:00（台灣 17:00）自動執行（時間設定在 wrangler.jsonc）
  * - 手動測試：https://<worker 網址>/run/dry|test|daily?key=<ADMIN_KEY>
  *     dry＝只計算不發送｜test＝發測試通知｜daily＝發正式提醒
  *   沒有設定 ADMIN_KEY，或 key 不對時，一律回 404（等於沒有這個網址）
