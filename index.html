@@ -1829,7 +1829,7 @@ function initLogPanel(){
     </section>
     <section class="mgmt" id="pushBox" hidden>
       <h3>🔔 每日提醒</h3>
-      <p>每天早上 8 點通知全家：過期、快過期、快沒了、新加入的待買。沒有要提醒的那天不會發。每支手機可以自己決定要不要開。</p>
+      <p>每天下午 5 點通知全家：過期、快過期、快沒了、新加入的待買。沒有要提醒的那天不會發。每支手機可以自己決定要不要開。</p>
       <div id="pushState"></div>
     </section>
     <section class="mgmt" id="memberBox" hidden>
@@ -1873,7 +1873,7 @@ function initLogPanel(){
           <li><b>📦 換位置</b>：點食材 → 在「移到」選新的位置。</li>
           <li><b>🛒 要買的東西</b>：按「補貨清單」打名稱加入，買到後點左邊的方框打勾。</li>
           <li><b>⚠️ 最上面的提醒</b>：快過期的東西會排在最上面，點它就能處理。</li>
-          <li><b>🔔 每天早上提醒</b>：在這一頁「每日提醒」按「開啟每日提醒」→ 跳出問題時按「允許」。
+          <li><b>🔔 每天下午 5 點提醒</b>：在這一頁「每日提醒」按「開啟每日提醒」→ 跳出問題時按「允許」。
             <span class="eg">iPhone 要先在 Safari 按下方「分享」⬆️ →「加入主畫面」，之後都從主畫面的冰箱圖示打開</span></li>
         </ol>
         <p class="guide-foot">家人改了什麼，畫面會自動更新；誰做了什麼，都記在這一頁上方的紀錄裡。</p>
@@ -1919,7 +1919,7 @@ function renderHistory(){
   renderPush();
 }
 
-/* ---- 每日提醒（推播）：每支手機自己開關，代碼存在雲端，GitHub Actions 每天早上發送 ---- */
+/* ---- 每日提醒（推播）：每支手機自己開關，代碼存在雲端，Cloudflare Worker 每天下午 5 點發送 ---- */
 const PUSH = {busy:false};
 const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg || '逾時')), ms))]);
 function pushEnv(){
@@ -1941,7 +1941,7 @@ function renderPush(){
     <button class="btn block" data-act="pushOn">🔔 再試一次</button>`;
   else if(pushOnHere()) html = `<p class="push-ok">✅ 這支手機已開啟每日提醒</p>
     <div class="mgmt-btns"><button class="btn" data-act="pushTest">📳 測試通知</button><button class="btn" data-act="pushOff">🔕 關閉提醒</button></div>
-    <p class="push-tip">「測試通知」只是確認這支手機能跳出通知；冰箱的提醒內容每天早上 8 點才會送來。</p>`;
+    <p class="push-tip">「測試通知」只是確認這支手機能跳出通知；冰箱的提醒內容每天下午 5 點才會送來。</p>`;
   else html = `<button class="btn primary block" data-act="pushOn">🔔 開啟每日提醒</button>`;
   $('#pushState').innerHTML = html;
 }
@@ -1965,7 +1965,7 @@ async function pushOn(){
     if(perm !== 'granted'){ toast('沒有允許通知，所以提醒沒有開啟', {type:'warn', ms:5000}); return; }
     $('#pushState').innerHTML = `<p class="push-ok"><span class="spin" aria-hidden="true"></span>設定中，請稍候…</p>`;
     await pushRegister();
-    toast('🔔 已開啟！每天早上 8 點會提醒你');
+    toast('🔔 已開啟！每天下午 5 點會提醒你');
   } catch(e){
     console.error('開啟提醒失敗', e);
     toast('開啟失敗：' + (e.code || e.message), {type:'warn', ms:6000});
@@ -1981,7 +1981,7 @@ async function pushOff(silent){
 async function pushTest(){
   try {
     const reg = await withTimeout(navigator.serviceWorker.ready, 5000);
-    await reg.showNotification('🧊 我家冰箱', {body:'通知正常！每天早上 8 點會在這裡收到冰箱提醒 👍', icon:'icons/icon-192.png', badge:'icons/icon-192.png', tag:'fridge-test', renotify:true});
+    await reg.showNotification('🧊 我家冰箱', {body:'通知正常！每天下午 5 點會在這裡收到冰箱提醒 👍', icon:'icons/icon-192.png', badge:'icons/icon-192.png', tag:'fridge-test', renotify:true});
   } catch(e){ toast('無法顯示通知：' + (e.code || e.message), {type:'warn'}); }
 }
 /** 開 App 時：每天更新一次代碼；如果使用者在手機設定裡把通知關了，就把雲端的代碼移除 */

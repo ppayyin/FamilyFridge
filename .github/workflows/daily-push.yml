@@ -1,15 +1,12 @@
-# 我家冰箱｜每日提醒
-# - 每天台灣時間約 8:00 自動執行（正式專案）
-# - 也可以在 GitHub → Actions → 每日提醒 → Run workflow 手動執行（可選測試／正式、模式）
+# 我家冰箱｜每日提醒（手動備援）
+# - 每天的自動排程已改由 Cloudflare Worker（worker/）負責，因為 GitHub 排程實測會晚 2～3 小時
+# - Worker 出問題時，可以在 GitHub → Actions → 每日提醒（手動備援）→ Run workflow 手動發送
 # 需要的 Secrets（Settings → Secrets and variables → Actions）：
 #   FIREBASE_SA_PROD：正式專案的服務帳號金鑰（整份 JSON）
 #   FIREBASE_SA_TEST：測試專案的服務帳號金鑰（整份 JSON）
-name: 每日提醒
+name: 每日提醒（手動備援）
 
 on:
-  schedule:
-    # GitHub 的排程常會晚 5～20 分鐘，所以設在 UTC 23:50（台灣 7:50），實際大約 8:00 前後送達
-    - cron: '50 23 * * *'
   workflow_dispatch:
     inputs:
       env:
@@ -45,6 +42,6 @@ jobs:
       - name: 發送提醒
         working-directory: push
         env:
-          FIREBASE_SA: ${{ (github.event_name == 'schedule' || inputs.env == 'prod') && secrets.FIREBASE_SA_PROD || secrets.FIREBASE_SA_TEST }}
-          MODE: ${{ github.event_name == 'schedule' && 'daily' || inputs.mode }}
+          FIREBASE_SA: ${{ inputs.env == 'prod' && secrets.FIREBASE_SA_PROD || secrets.FIREBASE_SA_TEST }}
+          MODE: ${{ inputs.mode }}
         run: node daily-push.mjs
