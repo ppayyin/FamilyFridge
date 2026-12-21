@@ -66,7 +66,7 @@ await t('提醒內容與分類', async () => {
   const d = buildDigest(ITEMS.map(x => ({ name: x.document.fields.name.stringValue, expDate: x.document.fields.expDate.stringValue, ...Object.fromEntries(Object.entries(x.document.fields).map(([k, v]) => [k, v.stringValue ?? Number(v.integerValue)])) })), [], '2026-12-21', NOW.getTime());
   assert.deepEqual(d.counts, { expired: 2, soon: 1, low: 1, newShop: 0 });
   assert.equal(d.title, '🧊 冰箱提醒｜12/21');
-  assert.equal(d.body, '⚠️ 過期／今天到期：牛奶(過1天)、豆腐(今天)\n⏰ 快過期：雞蛋(剩2天)\n📉 快沒了：蔥');
+  assert.equal(d.body, '⚠️ 過期／今天到期：豆腐(今天)、牛奶(過1天)\n⏰ 快過期：雞蛋(剩2天)\n📉 快沒了：蔥');
 });
 
 await t('daily：發送、標籤、清除失效與非成員代碼', async () => {

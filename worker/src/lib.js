@@ -60,7 +60,7 @@ export function buildDigest(rawItems, rawShop, today, nowMs) {
   const items = rawItems.filter(i => i && i.name && isDate(i.expDate))
     .map(i => ({ ...i, d: diffDays(i.expDate, today) }))
     .sort((a, b) => a.d - b.d);
-  const expired = items.filter(i => i.d <= 0);
+  const expired = items.filter(i => i.d <= 0).reverse();   // 最近到期的排前面，名字才不會每天都是同樣幾樣舊東西
   const soon = items.filter(i => i.d >= 1 && i.d <= 3);
   const low = items.filter(i => i.d > 3 && isLow(i));   // 已列在過期／快過期的不重複列
 
