@@ -314,6 +314,12 @@ body.is-dragging,body.is-dragging *{user-select:none;-webkit-user-select:none;cu
 .emo-picks button{flex:0 0 42px;height:42px;font-size:22px;border-radius:10px}
 .emo-picks button:active,.emo-picks button:hover{background:#f1eee8}
 .exp-preview{font-size:13px;color:var(--ink2);background:#f6f4ef;border-radius:8px;padding:7px 10px}
+.exp-preview.changed{animation:expFlash 1.4s}
+@keyframes expFlash{0%,40%{background:#ffe08a}100%{background:#f6f4ef}}
+.fld.exp-fld>span{font-size:14px;color:var(--ink)}
+.fld.exp-fld input{min-height:54px;font-size:18px;font-weight:700}
+.days-box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;background:#f6f4ef;border-radius:12px;padding:10px}
+.days-h{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--ink2)}
 .chk{display:flex;align-items:center;gap:10px;min-height:48px;font-size:14px;background:#f3f7fb;border-radius:10px;padding:6px 10px;cursor:pointer}
 .chk input{width:22px;height:22px;accent-color:var(--accent);flex-shrink:0}
 .form-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:8px;margin:12px 0 16px;position:sticky;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 6px);background:var(--bg);padding:6px 0;z-index:3}
@@ -356,6 +362,9 @@ body.is-dragging,body.is-dragging *{user-select:none;-webkit-user-select:none;cu
 .qty-btns.n5 .qcustom{grid-column:span 2}
 .qcustom{background:#fff!important;color:var(--ink)!important;border-color:var(--line)!important}
 .qty-tip{font-size:12px;color:var(--muted);margin:8px 0 0;text-align:center}
+.qty-result{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--fresh-bg);color:var(--fresh);font-weight:800;font-size:16px;text-align:center}
+.qty-result.pop{animation:qtyPop .5s}
+@keyframes qtyPop{0%{transform:scale(.92);opacity:.3}60%{transform:scale(1.04)}100%{transform:none;opacity:1}}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#ece8e0;border-radius:12px;padding:4px;margin-bottom:10px}
 .seg button{min-height:44px;border-radius:9px;font-weight:700;color:var(--ink2)}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
@@ -391,6 +400,14 @@ details.sh-edit[open] summary::after{content:'▴'}
 .dlg p{margin:0 0 16px;color:var(--ink2);white-space:pre-line}
 .dlg-btns{display:flex;flex-wrap:wrap;gap:8px}
 .dlg-btns .btn{flex:1 1 auto}
+/* 成功提示（置中大卡片） */
+.dlg.notice{text-align:center;padding:24px 20px 20px}
+.ntc-icon{font-size:52px;line-height:1;margin-bottom:8px}
+.dlg.notice h3{font-size:21px;padding:0;margin:0 0 12px}
+.ntc-lines{list-style:none;margin:0 0 18px;padding:12px 14px;background:#f6f4ef;border-radius:12px;font-size:16px;line-height:1.65;text-align:left;word-break:break-all}
+.ntc-ok{min-height:56px;font-size:18px}
+.ntc-bar{height:5px;border-radius:3px;background:var(--fresh);transform-origin:left;animation:ntcBar linear forwards}
+@keyframes ntcBar{to{transform:scaleX(0)}}
 
 /* 補貨清單 */
 .shop-add{display:flex;gap:8px;margin-bottom:12px}
@@ -1315,11 +1332,14 @@ function formHTML(){
   <label class="fld"><span>單位 *</span><input data-f="unit" maxlength="6" list="unitList" placeholder="瓶、顆、g" autocomplete="off"></label>
   <div class="chips full">${UNITS.map(u => `<button type="button" class="chip" data-unit="${u}">${u}</button>`).join('')}</div>
   <label class="fld full"><span>存放位置</span><select data-f="zone">${zoneOptions('shelf2')}</select></label>
-  <label class="fld"><span>購買日期</span><input data-f="buy" type="date"></label>
-  <label class="fld"><span>保存天數</span><input data-f="days" type="number" inputmode="numeric" min="0" step="1" placeholder="天"></label>
-  <div class="chips full">${[3,7,14,30].map(n => `<button type="button" class="chip" data-days="${n}">+${n}天</button>`).join('')}</div>
-  <label class="fld full"><span>到期日 *（可直接選包裝上的有效日期，或用上方保存天數推算）</span><input data-f="exp" type="date"></label>
+  <label class="fld full exp-fld"><span>📅 到期日 *（看包裝上的日期，直接點這裡選）</span><input data-f="exp" type="date"></label>
   <div class="exp-preview full" data-preview></div>
+  <div class="days-box full">
+    <div class="days-h">不知道到期日？用天數推算</div>
+    <label class="fld"><span>購買日期</span><input data-f="buy" type="date"></label>
+    <label class="fld"><span>保存天數</span><input data-f="days" type="number" inputmode="numeric" min="0" step="1" placeholder="天"></label>
+    <div class="chips full">${[3,7,14,30].map(n => `<button type="button" class="chip" data-days="${n}">從購買日 +${n} 天</button>`).join('')}</div>
+  </div>
   <label class="fld full"><span>備註／所屬人</span><input data-f="note" maxlength="40" placeholder="例如：生日蛋糕要留著" autocomplete="off"></label>
   <div class="chips full">${TAGS.map(t => `<button type="button" class="chip" data-tag="${t}">${t}</button>`).join('')}</div>
   <label class="chk full"><input type="checkbox" data-f="staple"><span><b>常備品</b>：用完時自動加入補貨清單</span></label>
@@ -1327,31 +1347,56 @@ function formHTML(){
 }
 function bindForm(root){
   const f = k => root.querySelector(`[data-f="${k}"]`);
-  const syncPreview = () => {
+  const syncPreview = changed => {
     const exp = f('exp').value, p = root.querySelector('[data-preview]');
+    p.classList.remove('changed');
     if(!isDate(exp)){ p.textContent = '尚未設定到期日'; return; }
     const d = diffDays(exp, today());
-    p.innerHTML = `到期日 <b>${md(exp)}</b>　<span class="days st-${statusOf(d)}">${daysText(d)}</span>`;
+    p.innerHTML = `${changed ? '🔄 已改成' : '到期日'} <b>${md(exp)}</b>　<span class="days st-${statusOf(d)}">${daysText(d)}</span>`;
+    if(changed){ void p.offsetWidth; p.classList.add('changed'); }   // 閃一下，讓人注意到日期變了
   };
   const syncUnits = () => {
     const u = f('unit').value.trim();
     $$('[data-unit]', root).forEach(b => b.classList.toggle('on', b.dataset.unit === u));
   };
-  const fromDays = () => {
-    const b = f('buy').value, n = parseInt(f('days').value, 10);
-    if(isDate(b) && !isNaN(n)) f('exp').value = addDays(b, n);
-    syncPreview();
+  /* 到期日「已確定」（親手選過，或修改既有食材時原本的日期）→ 之後要被天數、常用食材蓋掉前，先問一聲
+     新增表單一打開的預設日期不算，照樣直接套用 */
+  const setExp = exp => {
+    const old = f('exp').value, b = f('buy').value;
+    f('exp').value = exp;
+    if(isDate(b) && isDate(exp)) f('days').value = diffDays(exp, b);
+    syncPreview(old !== exp);
+  };
+  const confirmExp = async (exp, reason) => {
+    const cur = f('exp').value;
+    if(!root._expLocked || !isDate(cur) || !isDate(exp) || cur === exp) return true;
+    const r = await ask({title:'到期日要改嗎？', msg:`你已經選好到期日 ${md(cur)} 了。\n要改成 ${md(exp)}（${reason}）嗎？`,
+      buttons:[{label:`改成 ${md(exp)}`, value:'change'}, {label:`不改，保留 ${md(cur)}`, value:'keep', cls:'primary'}]});
+    return r === 'change';
   };
   const fromExp = () => {
     const b = f('buy').value, e = f('exp').value;
     if(isDate(b) && isDate(e)) f('days').value = diffDays(e, b);
     syncPreview();
   };
-  const fromBuy = () => { if(f('days').value !== '') fromDays(); else fromExp(); };
-  f('days').addEventListener('input', fromDays);
-  f('buy').addEventListener('change', fromBuy);
-  f('exp').addEventListener('change', fromExp);
-  f('exp').addEventListener('input', fromExp);
+  const daysToExp = () => {
+    const b = f('buy').value, n = parseInt(f('days').value, 10);
+    return isDate(b) && !isNaN(n) ? addDays(b, n) : '';
+  };
+  // 打保存天數：沒確定日期時即時推算；已確定時等打完（離開欄位）再問
+  f('days').addEventListener('input', () => { if(!root._expLocked){ const e = daysToExp(); if(e) setExp(e); } });
+  f('days').addEventListener('change', async () => {
+    const e = daysToExp(); if(!e || e === f('exp').value) return;
+    if(await confirmExp(e, `從購買日算 ${f('days').value} 天`)) setExp(e); else fromExp();
+  });
+  // 改購買日期：已確定的到期日不動，只重算保存天數
+  f('buy').addEventListener('change', () => {
+    if(root._expLocked || f('days').value === ''){ fromExp(); return; }
+    const e = daysToExp(); if(e) setExp(e);
+  });
+  const userExp = () => { root._expLocked = isDate(f('exp').value); fromExp(); };
+  f('exp').addEventListener('change', userExp);
+  f('exp').addEventListener('input', userExp);
   f('unit').addEventListener('input', syncUnits);
   root.addEventListener('input', e => e.target.classList.remove('err'));
   root.addEventListener('submit', e => e.preventDefault());
@@ -1359,12 +1404,18 @@ function bindForm(root){
     const b = e.target.closest('button'); if(!b || !root.contains(b)) return;
     if(b.dataset.emo){ f('emoji').value = b.dataset.emo; }
     else if(b.dataset.unit){ f('unit').value = b.dataset.unit; syncUnits(); f('unit').classList.remove('err'); }
-    else if(b.dataset.days){ f('days').value = b.dataset.days; fromDays(); }
+    else if(b.dataset.days){
+      const n = +b.dataset.days, bd = f('buy').value; if(!isDate(bd)) return;
+      const e = addDays(bd, n);
+      confirmExp(e, `從購買日算 ${n} 天`).then(ok => { if(ok) setExp(e); });
+    }
     else if(b.dataset.tag){ b.classList.toggle('on'); }
   });
   root._sync = () => { syncPreview(); syncUnits(); };
+  root._confirmExp = confirmExp;
+  root._flashExp = () => syncPreview(true);
 }
-function fillForm(root, d){
+function fillForm(root, d, lockExp){
   const f = k => root.querySelector(`[data-f="${k}"]`);
   f('name').value = d.name || '';
   f('emoji').value = d.emoji || '';
@@ -1379,11 +1430,12 @@ function fillForm(root, d){
   $$('[data-tag]', root).forEach(b => b.classList.toggle('on',
     b.dataset.tag === '已開封' ? !!d.opened : (d.tags || []).includes(b.dataset.tag)));
   $$('.err', root).forEach(e => e.classList.remove('err'));
+  root._expLocked = !!lockExp && isDate(d.expDate);
   root._sync && root._sync();
 }
-function readForm(root, isAdd){
+function readForm(root, isAdd, quiet){
   const f = k => root.querySelector(`[data-f="${k}"]`);
-  const fail = (k, msg) => { const el = f(k); el.classList.add('err'); el.focus(); return {error:msg}; };
+  const fail = (k, msg) => { if(!quiet){ const el = f(k); el.classList.add('err'); el.focus(); } return {error:msg}; };
   const name = f('name').value.trim();
   if(!name) return fail('name', '請輸入食材名稱');
   const qty = parseFloat(f('qty').value);
@@ -1424,13 +1476,17 @@ function resetAddForm(keepBuy){
   const buy = keepBuy || today();
   fillForm($('#addForm'), {name:'', emoji:'', qty:1, unit:'', zone:'shelf2', buyDate:buy, expDate:addDays(buy, 7), note:'', tags:[], opened:false, staple:false});
 }
-function applyPreset(i){
+async function applyPreset(i){
   const p = PRESETS[i], root = $('#addForm');
   const f = k => root.querySelector(`[data-f="${k}"]`);
   const buy = isDate(f('buy').value) ? f('buy').value : today();
+  const oldExp = f('exp').value;
+  let exp = addDays(buy, p.days);
+  if(!(await root._confirmExp(exp, `「${p.name}」一般可放 ${p.days} 天`))) exp = oldExp;
   fillForm(root, {name:p.name, emoji:p.emoji, qty:p.qty, unit:p.unit, zone:p.zone, buyDate:buy,
-    expDate:addDays(buy, p.days), note:f('note').value, tags:$$('[data-tag].on', root).map(b => b.dataset.tag).filter(t => t !== '已開封'),
-    opened:!!root.querySelector('[data-tag="已開封"].on'), staple:f('staple').checked});
+    expDate:exp, note:f('note').value, tags:$$('[data-tag].on', root).map(b => b.dataset.tag).filter(t => t !== '已開封'),
+    opened:!!root.querySelector('[data-tag="已開封"].on'), staple:f('staple').checked}, root._expLocked);
+  if(exp !== oldExp) root._flashExp();
   toast(`已帶入「${p.name}」，可修改後儲存`);
 }
 function saveAdd(next){
@@ -1440,18 +1496,20 @@ function saveAdd(next){
   const item = Object.assign(blankItem(), r, {initQty:r.qty});
   S.items.push(item); mark(item);
   log('入庫', item.name, `${fmtQty(item.qty)} ${item.unit} → ${ZMAP[item.zone].short}・到期 ${md(item.expDate)}`);
+  const lines = [`${item.emoji} ${item.name}　${fmtQty(item.qty)} ${item.unit}`, `📍 ${ZMAP[item.zone].short}`,
+    `📅 到期 ${md(item.expDate)}（${daysText(daysLeft(item))}）`];
   if(next){
     commit();
     resetAddForm(item.buyDate);
-    toast(`✅ 已入庫：${item.name}，請繼續輸入下一樣`);
-    root.querySelector('[data-f="name"]').focus();
+    notice({title:'已放進冰箱', lines:lines.concat('可以接著輸入下一樣'), ms:3000})
+      .then(() => root.querySelector('[data-f="name"]').focus());
   } else {
     UI.doors[openKey(ZMAP[item.zone])] = true; saveDoors();
     commit();
     resetAddForm(null);
     setView('fridge');
     flashCard(item.id);
-    toast(`✅ 已入庫：${item.name} → ${ZMAP[item.zone].short}`);
+    notice({title:'已放進冰箱', lines}).then(() => flashCard(item.id, false));
   }
 }
 function prefillAdd(s){
@@ -1468,6 +1526,7 @@ function prefillAdd(s){
 function sheetTopHTML(it){
   const st = status(it), d = daysLeft(it);
   const btns = QTY_BUTTONS[unitKind(it.unit)];
+  const qm = UI.qtyMsg && UI.qtyMsg.id === it.id ? UI.qtyMsg : null;   // 剛剛減量的結果，留在畫面上直到關閉
   let restock;
   if(it.staple) restock = `<div class="hint">♻️ 常備品：吃完或丟棄時會自動加入補貨清單</div>`;
   else if(onShoppingList(it.name)) restock = `<div class="hint">🛒 已在補貨清單中</div>`;
@@ -1483,7 +1542,8 @@ function sheetTopHTML(it){
   <section class="sh-qty">
     <div class="qty-now"><small>目前數量</small><b>${fmtQty(it.qty)}</b><span>${esc(it.unit)}</span></div>
     <div class="qty-btns n${btns.length}">${btns.map(([k, l]) => `<button class="qbtn ${k === 'custom' ? 'qcustom' : ''}" data-act="qty" data-mode="${k}" ${it.qty <= 0 && k !== 'custom' ? 'disabled' : ''}>${l}</button>`).join('')}</div>
-    <p class="qty-tip">按一下就馬上生效（不用存檔），請不要連按</p>
+    ${qm ? `<div class="qty-result ${Date.now() - qm.at < 800 ? 'pop' : ''}" role="status">${esc(qm.text)}</div>` : ''}
+    <p class="qty-tip">按一下就馬上生效（不用存檔），每按一下算一次</p>
   </section>
   <div class="sh-row"><button class="toggle ${it.opened ? 'on' : ''}" data-act="toggleOpened" aria-pressed="${it.opened}">${it.opened ? '🟠 已開封（點一下取消）' : '⚪ 標記為已開封'}</button></div>
   ${restock}
@@ -1491,7 +1551,7 @@ function sheetTopHTML(it){
 }
 function openItemSheet(id){
   const it = findItem(id); if(!it || it.deleted) return;
-  UI.sheetItemId = id;
+  UI.sheetItemId = id; UI.qtyMsg = null;
   const sh = $('#sheet .sheet');
   sh.innerHTML = `<div class="sheet-bar"><button class="x-btn" data-act="closeSheet" aria-label="關閉">✕</button></div><div id="shTop"></div>
     <details class="sh-edit"><summary>✏️ 編輯詳細資料（名稱、數量、效期、備註…）</summary>
@@ -1504,7 +1564,7 @@ function openItemSheet(id){
     </div>
     <button class="btn ghost block" data-act="locate">📍 在冰箱中找到它</button>`;
   const form = $('#editForm');
-  bindForm(form); fillForm(form, it);
+  bindForm(form); fillForm(form, it, true);
   $('#sheet').hidden = false;
   document.body.classList.add('no-scroll');
   renderSheetTop();
@@ -1519,6 +1579,22 @@ function renderSheetTop(){
 function closeSheet(){
   $('#sheet').hidden = true; UI.sheetItemId = null;
   document.body.classList.remove('no-scroll');
+}
+/** 「編輯詳細資料」有改過、還沒存？（減量、開封、移位置按下去就生效，不算在內） */
+function editUnsaved(){
+  if(!UI.sheetItemId || $('#sheet').hidden) return false;
+  const it = findItem(UI.sheetItemId), form = $('#editForm');
+  if(!it || !form) return false;
+  const r = readForm(form, false, true);
+  return !!r.error || diffItem(it, r).length > 0;
+}
+/** 按 ✕、點外面、按 Esc：有改沒存就先問，沒改就直接關 */
+async function requestCloseSheet(){
+  if(!editUnsaved()){ closeSheet(); return; }
+  const a = await ask({title:'剛剛改的還沒存起來喔！', msg:'你在「編輯詳細資料」改的地方還沒存起來，要存起來嗎？',
+    buttons:[{label:'回去繼續改', value:'back'}, {label:'不存了，直接離開', value:'drop'}, {label:'💾 存起來再離開', value:'save', cls:'primary'}]});
+  if(a === 'drop') closeSheet();
+  else if(a === 'save') await saveEdit();   // 存成功會自己關閉；有錯誤會留在畫面上
 }
 function syncEditField(k, v){ const el = $(`#editForm [data-f="${k}"]`); if(el){ el.value = v; } }
 
@@ -1539,6 +1615,7 @@ async function setQty(it, next, note){
   if(it.qty > it.initQty) it.initQty = it.qty;
   touch(it);
   log(it.qty < old ? '減量' : '調整數量', it.name, `${fmtQty(old)} → ${fmtQty(it.qty)} ${it.unit}${note}`);
+  UI.qtyMsg = {id:it.id, at:Date.now(), text:`✅ ${it.qty < old ? '已減少' : '已改成'}：${fmtQty(old)} → ${fmtQty(it.qty)} ${it.unit}`};
   commit();
   syncEditField('qty', it.qty);
   if(it.qty === 0){
@@ -1552,7 +1629,9 @@ function qtyDialog(it){
   return new Promise(res => {
     const ov = $('#dialog'), box = ov.querySelector('.dlg');
     const picks = QTY_PICKS[unitKind(it.unit)];
-    let mode = 'use';
+    let mode = 'use', closed = false;
+    const myCancel = () => done(null);
+    claimDialog(myCancel);
     box.innerHTML = `<button class="x-btn dlg-x" data-r="cancel" aria-label="關閉">✕</button><h3>自訂數量：${esc(it.emoji)} ${esc(it.name)}</h3>
       <p class="cq-now">目前 <b>${fmtQty(it.qty)}</b> ${esc(it.unit)}</p>
       <div class="seg" role="tablist">
@@ -1574,7 +1653,10 @@ function qtyDialog(it){
       prev.textContent = n === null ? '請輸入數字' : (mode === 'use' ? `用掉後剩 ${fmtQty(n)} ${it.unit}` : `改成剩 ${fmtQty(n)} ${it.unit}`);
       if(n !== null && mode === 'use' && parseFloat(inp.value) > it.qty) prev.textContent += '（超過目前數量，會變成 0）';
     };
-    const done = v => { ov.hidden = true; ov.onclick = null; document.removeEventListener('keydown', kd, true); res(v); };
+    const done = v => {
+      if(closed) return; closed = true; releaseDialog(myCancel);
+      ov.hidden = true; ov.onclick = null; box.className = 'dlg'; document.removeEventListener('keydown', kd, true); res(v);
+    };
     const kd = e => {
       if(e.key === 'Escape'){ e.stopPropagation(); done(null); }
       if(e.key === 'Enter' && e.target === inp){ e.preventDefault(); const n = calc(); if(n !== null) done(n); }
@@ -1607,10 +1689,7 @@ function toggleOpened(){
   commit();
   const chip = $('#editForm [data-tag="已開封"]'); if(chip) chip.classList.toggle('on', it.opened);
 }
-async function saveEdit(){
-  const it = findItem(UI.sheetItemId); if(!it) return;
-  const r = readForm($('#editForm'), false);
-  if(r.error){ toast(r.error, {type:'warn'}); return; }
+function diffItem(it, r){
   const ch = [];
   if(r.name !== it.name) ch.push(`名稱 ${it.name}→${r.name}`);
   if(r.emoji !== it.emoji) ch.push(`圖示 ${it.emoji}→${r.emoji}`);
@@ -1622,7 +1701,22 @@ async function saveEdit(){
   if(r.tags.join(',') !== (it.tags || []).join(',')) ch.push(`標籤 ${r.tags.join('、') || '（無）'}`);
   if(r.opened !== it.opened) ch.push(r.opened ? '已開封' : '取消開封');
   if(r.staple !== it.staple) ch.push(r.staple ? '設為常備品' : '取消常備品');
-  if(!ch.length){ toast('沒有任何變更'); return; }
+  return ch;
+}
+async function saveEdit(){
+  const it = findItem(UI.sheetItemId); if(!it) return false;
+  const r = readForm($('#editForm'), false);
+  if(r.error){ toast(r.error, {type:'warn'}); return false; }
+  const ch = diffItem(it, r);
+  if(!ch.length){ toast('沒有任何變更'); return true; }
+  // 改了名字：可能是想新增新東西卻點了舊的，先問清楚，避免把原本的蓋掉
+  if(norm(r.name) !== norm(it.name)){
+    const a = await ask({title:`把「${it.name}」改成「${r.name}」？`,
+      msg:`儲存後，原本的「${it.name}」就不見了。\n如果是買了新的東西，請按「另外新增一樣」，原本的會保留。`,
+      buttons:[{label:'取消', value:null}, {label:'這樣改沒問題', value:'rename'}, {label:'➕ 另外新增一樣', value:'new', cls:'primary'}]});
+    if(!a) return false;
+    if(a === 'new') return saveAsNew(it, r);
+  }
   const moved = r.zone !== it.zone;
   Object.assign(it, r);
   if(it.qty > it.initQty) it.initQty = it.qty;
@@ -1631,12 +1725,28 @@ async function saveEdit(){
   if(moved){ UI.doors[openKey(ZMAP[it.zone])] = true; saveDoors(); }
   commit();
   closeSheet();
-  toast(`💾 已儲存：${it.name}`);
+  await notice({icon:'💾', title:'已儲存修改', lines:[`${it.emoji} ${it.name}`]
+    .concat(ch.slice(0, 4).map(c => '・' + c), ch.length > 4 ? [`…等 ${ch.length} 項`] : [])});
   if(it.qty === 0){
     const a = await ask({title:`「${it.name}」用完了嗎？`, msg:'數量為 0。',
       buttons:[{label:'先保留', value:'keep'}, {label:'✅ 已吃完', value:'eat', cls:'primary'}]});
     if(a === 'eat') finishItem(it.id, 'eaten');
   }
+  return true;
+}
+/** 改名時選「另外新增一樣」：用表單內容新增一筆，原本的完全不動 */
+async function saveAsNew(old, r){
+  const item = Object.assign(blankItem(), r, {initQty:r.qty});
+  S.items.push(item); mark(item);
+  log('入庫', item.name, `${fmtQty(item.qty)} ${item.unit} → ${ZMAP[item.zone].short}・到期 ${md(item.expDate)}`);
+  UI.doors[openKey(ZMAP[item.zone])] = true; saveDoors();
+  commit();
+  closeSheet();
+  setView('fridge');
+  await notice({title:'已另外新增一樣', lines:[`${item.emoji} ${item.name}　${fmtQty(item.qty)} ${item.unit}`,
+    `📍 ${ZMAP[item.zone].short}・到期 ${md(item.expDate)}`, `原本的「${old.name}」還在冰箱裡`]});
+  flashCard(item.id);
+  return true;
 }
 function moveItem(id, zid, fromDrag){
   const it = findItem(id); const z = ZMAP[zid];
@@ -1865,7 +1975,7 @@ function initLogPanel(){
           <li><b>🧊 看冰箱</b>：點門或抽屜就會打開，再點一次關上。
             <span class="eg">🟢 綠色＝新鮮　🟡 黃色＝快過期　🔴 紅色＝過期了</span></li>
           <li><b>➕ 買東西回來</b>：按下面的「採買入庫」→ 點常見食材或自己打名稱 → 按「儲存」。
-            <span class="eg">例：買了 2 盒豆腐 → 名稱「豆腐」、數量「2」、單位「盒」</span>
+            <span class="eg">例：買了 2 盒豆腐 → 名稱「豆腐」、數量「2」、單位「盒」，到期日看包裝直接選</span>
             <span class="eg warn">⚠️ 新的東西一定要從「採買入庫」加，不要點舊的食材去改名字，不然會把舊的蓋掉</span></li>
           <li><b>✂️ 用掉一些</b>：點那樣食材 → 按「−1」、「−0.5」或「剩一半」，按一下就算一次，不用存檔。
             <span class="eg">例：1 顆高麗菜煮了 3/4 → 按「自訂」→「用掉多少」填 0.75 → 確定，剩 0.25 顆</span></li>
@@ -1876,7 +1986,7 @@ function initLogPanel(){
           <li><b>🔔 每天下午 5 點提醒</b>：在這一頁「每日提醒」按「開啟每日提醒」→ 跳出問題時按「允許」。
             <span class="eg">iPhone 要先在 Safari 按下方「分享」⬆️ →「加入主畫面」，之後都從主畫面的冰箱圖示打開</span></li>
         </ol>
-        <p class="guide-foot">家人改了什麼，畫面會自動更新；誰做了什麼，都記在這一頁上方的紀錄裡。</p>
+        <p class="guide-foot">改了什麼，畫面會自動更新；誰做了什麼，都記在這一頁上方的紀錄裡。</p>
       </details>
     </section>`;
   $('#memberForm').addEventListener('submit', async e => {
@@ -2135,14 +2245,47 @@ async function maintenance(){
 /* =========================================================
    11. 對話框與提示
    ========================================================= */
+/* 同一時間只會有一個對話框：開新的時，先把舊的收掉（舊的視為取消） */
+let dlgCancel = null;
+function claimDialog(cancel){ const prev = dlgCancel; dlgCancel = cancel; if(prev) prev(); }
+function releaseDialog(cancel){ if(dlgCancel === cancel) dlgCancel = null; }
+/** 成功提示：畫面中央的大卡片。ms 有值時幾秒後自動消失（點一下也會關）；沒有就要按「好」 */
+function notice({icon = '✅', title, lines = [], ms = 0, btn = '好'}){
+  return new Promise(res => {
+    const ov = $('#dialog'), box = ov.querySelector('.dlg');
+    let closed = false, timer = 0;
+    const done = () => {
+      if(closed) return; closed = true; clearTimeout(timer); releaseDialog(cancel);
+      ov.hidden = true; ov.onclick = null; box.className = 'dlg'; document.removeEventListener('keydown', kd, true); res();
+    };
+    const cancel = () => done();
+    const kd = e => { if(e.key === 'Escape' || e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); done(); } };
+    claimDialog(cancel);
+    box.className = 'dlg notice';
+    box.innerHTML = `<div class="ntc-icon" aria-hidden="true">${icon}</div><h3>${esc(title)}</h3>`
+      + (lines.length ? `<ul class="ntc-lines">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : '')
+      + (ms ? `<div class="ntc-bar" style="animation-duration:${ms}ms"></div>` : `<button class="btn primary block ntc-ok" data-ok>${esc(btn)}</button>`);
+    ov.hidden = false;
+    ov.onclick = e => { if(ms || e.target.closest('[data-ok]')) done(); };
+    document.addEventListener('keydown', kd, true);
+    if(ms) timer = setTimeout(done, ms);
+    else setTimeout(() => { const b = box.querySelector('[data-ok]'); b && b.focus(); }, 30);
+  });
+}
 function ask({title, msg = '', buttons}){
   return new Promise(res => {
     const ov = $('#dialog'), box = ov.querySelector('.dlg');
+    let closed = false;
+    const done = v => {
+      if(closed) return; closed = true; releaseDialog(cancel);
+      ov.hidden = true; ov.onclick = null; box.className = 'dlg'; document.removeEventListener('keydown', kd, true); res(v);
+    };
+    const cancel = () => done(null);
+    const kd = e => { if(e.key === 'Escape'){ e.stopPropagation(); done(null); } };
+    claimDialog(cancel);
     box.innerHTML = `<button class="x-btn dlg-x" data-x="1" aria-label="關閉">✕</button><h3>${esc(title)}</h3>${msg ? `<p>${esc(msg)}</p>` : ''}<div class="dlg-btns">${buttons.map((b, i) =>
       `<button class="btn ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div>`;
     ov.hidden = false;
-    const done = v => { ov.hidden = true; ov.onclick = null; document.removeEventListener('keydown', kd, true); res(v); };
-    const kd = e => { if(e.key === 'Escape'){ e.stopPropagation(); done(null); } };
     ov.onclick = e => {
       if(e.target.closest('[data-x]')){ done(null); return; }
       const b = e.target.closest('[data-i]');
@@ -2295,7 +2438,7 @@ const ACTIONS = {
   remindToggle: () => { UI.remindCollapsed = !UI.remindCollapsed; store.setPref('remindCollapsed', UI.remindCollapsed); renderReminders(); },
   openItem: a => openItemSheet(a.dataset.id),
   nav: a => setView(a.dataset.view),
-  closeSheet: () => closeSheet(),
+  closeSheet: () => requestCloseSheet(),
   qty: a => adjustQty(a.dataset.mode),
   toggleOpened: () => toggleOpened(),
   restock: () => { const it = findItem(UI.sheetItemId); if(it) addToShopping(tplFromItem(it), 'hint'); },
@@ -2348,7 +2491,7 @@ document.addEventListener('click', e => {
   if(fn){ e.preventDefault(); fn(a, e); }
 });
 document.addEventListener('keydown', e => {
-  if(e.key === 'Escape' && !$('#sheet').hidden && $('#dialog').hidden){ closeSheet(); return; }
+  if(e.key === 'Escape' && !$('#sheet').hidden && $('#dialog').hidden){ requestCloseSheet(); return; }
   const card = e.target.closest && e.target.closest('#fridge .card[data-id]');
   if(card && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openItemSheet(card.dataset.id); }
 });
@@ -2365,7 +2508,7 @@ document.addEventListener('change', e => {
     if(CLOUD){ store.setPref('lastPurge', ''); setTimeout(maintenance, 1000); }
   }
 });
-$('#sheet').addEventListener('click', e => { if(e.target.id === 'sheet') closeSheet(); });
+$('#sheet').addEventListener('click', e => { if(e.target.id === 'sheet') requestCloseSheet(); });
 $('#search').addEventListener('input', e => { UI.query = e.target.value.trim(); renderFridge(); });
 $('#importFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f) importFile(f); });
 
