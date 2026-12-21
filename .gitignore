@@ -6,3 +6,8 @@ push/package-lock.json
 *firebase-adminsdk*.json
 service-account*.json
 *.key.json
+
+# Cloudflare Worker 本機檔案
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars

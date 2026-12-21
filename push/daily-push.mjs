@@ -1,7 +1,8 @@
 /*
  * 我家冰箱｜每日提醒發送程式
  * ------------------------------------------------------------
- * 由 GitHub Actions（.github/workflows/daily-push.yml）每天早上執行：
+ * ⚠️ 每天的自動排程已改由 Cloudflare Worker（worker/）負責，這支程式保留為「手動備援」。
+ * 由 GitHub Actions（.github/workflows/daily-push.yml）手動執行：
  *   讀取 Firestore 的食材與補貨清單 → 整理出要提醒的內容 → 用 FCM 推播到每支開啟提醒的手機
  *
  * 環境變數：
@@ -134,7 +135,7 @@ async function main(){
   const { valid, orphans } = await loadTokens();
   console.log(`開啟提醒的裝置：${valid.length} 台${orphans ? `（另有 ${orphans} 筆非成員代碼${MODE === 'dry' ? '' : '已清除'}）` : ''}`);
 
-  let title, body, tag = 'fridge-daily';
+  let title, body, tag = `fridge-daily-${TODAY}`;   // 每天不同的標籤，iPhone 才不會把前一天的通知蓋掉
   if(MODE === 'test'){
     title = '🧊 我家冰箱'; body = '🔔 測試通知：每日提醒設定成功！'; tag = 'fridge-test';
   } else {

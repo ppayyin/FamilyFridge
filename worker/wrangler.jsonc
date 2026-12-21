@@ -1,0 +1,9 @@
+{
+  // 我家冰箱｜每日提醒 Worker 設定（Cloudflare 連結 GitHub 後會依這份設定自動部署）
+  "name": "family-fridge-push",
+  "main": "src/index.js",
+  "compatibility_date": "2025-09-01",
+  // Cloudflare 排程一律用 UTC：00:00 UTC = 台灣 08:00
+  "triggers": { "crons": ["0 0 * * *"] },
+  "observability": { "enabled": true }
+}
