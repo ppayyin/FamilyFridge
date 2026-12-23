@@ -1,9 +1,13 @@
 {
-  // 我家冰箱｜每日提醒 Worker 設定（Cloudflare 連結 GitHub 後會依這份設定自動部署）
+  // 我家冰箱｜通知 Worker 設定（Cloudflare 連結 GitHub 後會依這份設定自動部署）
   "name": "family-fridge-push",
   "main": "src/index.js",
   "compatibility_date": "2025-09-01",
-  // Cloudflare 排程一律用 UTC：09:00 UTC = 台灣 17:00（下班前提醒，比早上不容易忘）
-  "triggers": { "crons": ["0 9 * * *"] },
+  // Cloudflare 排程一律用 UTC
+  //   "0 9 * * *"   = 台灣 17:00 每日提醒（這個字串在 src/index.js 也有用到，要一起改）
+  //   "*/5 * * * *" = 每 5 分鐘巡查即時通知（夜間由程式自己略過）
+  "triggers": { "crons": ["0 9 * * *", "*/5 * * * *"] },
+  // 非正式分支的預覽建置需要這個區塊（沒有的話，Cloudflare 的建置檢查會失敗）；不影響正式版
+  "previews": {},
   "observability": { "enabled": true }
 }

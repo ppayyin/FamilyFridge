@@ -456,6 +456,8 @@ details.sh-edit[open] summary::after{content:'▴'}
 .mgmt label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:14px;font-weight:600}
 .mgmt select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:#fcfbf9}
 .mgmt p.push-ok{font-size:14px;font-weight:600;color:var(--fresh);display:flex;align-items:center;gap:6px}
+.push-opt{align-items:flex-start;margin-bottom:8px;background:#f6f4ef}
+.push-opt span{font-size:13.5px;line-height:1.55}
 .mgmt p.push-tip{font-size:12px;margin:8px 0 0}
 .mgmt p.push-warn{font-size:13.5px;line-height:1.6;color:var(--ink);background:var(--soon-bg);border-radius:10px;padding:10px}
 
@@ -883,17 +885,20 @@ class FirestoreAdapter extends StorageAdapter {
     const F = this.F;
     for(let i = 0; i < ops.length; i += BULK){
       const b = F.writeBatch(this.db);
-      ops.slice(i, i + BULK).forEach(o => o.type === 'delete' ? b.delete(o.ref) : b.set(o.ref, clean(o.data)));
+      ops.slice(i, i + BULK).forEach(o => o.type === 'delete' ? b.delete(o.ref)
+        : b.set(o.ref, o.stamp ? Object.assign(clean(o.data), {serverAt:F.serverTimestamp()}) : clean(o.data)));
       await b.commit();
     }
   }
   _setOps(state){
     const ops = [];
-    ['items','shopping','history'].forEach(n => (state[n] || []).forEach(x => ops.push({type:'set', ref:this.ref(n, x.id), data:x})));
+    ['items','shopping','history'].forEach(n => (state[n] || []).forEach(x => ops.push({type:'set', col:n, ref:this.ref(n, x.id), data:x})));
     return ops;
   }
   saveChanges(ch){
     const ops = this._setOps(ch);
+    // 新的更動紀錄附上伺服器時間：即時通知用它判斷新舊（手機時間不準、離線晚同步都不會漏）
+    ops.forEach(o => { if(o.col === 'history') o.stamp = true; });
     return ops.length ? this._commitOps(ops) : Promise.resolve();
   }
   saveSettings(settings){ return this.F.setDoc(this.ref('meta', 'settings'), clean(settings), {merge:true}); }
@@ -1938,8 +1943,8 @@ function initLogPanel(){
       <button class="btn block" data-act="signOut">登出</button>
     </section>
     <section class="mgmt" id="pushBox" hidden>
-      <h3>🔔 每日提醒</h3>
-      <p>每天下午 5 點通知全家：過期、快過期、快沒了、新加入的待買。沒有要提醒的那天不會發。每支手機可以自己決定要不要開。</p>
+      <h3>🔔 通知</h3>
+      <p>每支手機可以自己決定要收哪些通知。</p>
       <div id="pushState"></div>
     </section>
     <section class="mgmt" id="memberBox" hidden>
@@ -1983,7 +1988,7 @@ function initLogPanel(){
           <li><b>📦 換位置</b>：點食材 → 在「移到」選新的位置。</li>
           <li><b>🛒 要買的東西</b>：按「補貨清單」打名稱加入，買到後點左邊的方框打勾。</li>
           <li><b>⚠️ 最上面的提醒</b>：快過期的東西會排在最上面，點它就能處理。</li>
-          <li><b>🔔 每天下午 5 點提醒</b>：在這一頁「每日提醒」按「開啟每日提醒」→ 跳出問題時按「允許」。
+          <li><b>🔔 通知</b>：在這一頁「通知」按「開啟通知」→ 跳出問題時按「允許」，每天下午 5 點會提醒。想知道家人放了什麼、吃完什麼，再勾「即時通知」。
             <span class="eg">iPhone 要先在 Safari 按下方「分享」⬆️ →「加入主畫面」，之後都從主畫面的冰箱圖示打開</span></li>
         </ol>
         <p class="guide-foot">改了什麼，畫面會自動更新；誰做了什麼，都記在這一頁上方的紀錄裡。</p>
@@ -2038,6 +2043,8 @@ function pushEnv(){
   const api = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   return {ios, standalone, api};
 }
+/** 這支手機要收哪些通知：每日提醒預設開、即時通知預設關 */
+const pushOpt = k => !!store.getPref(k === 'daily' ? 'pushDaily' : 'pushLive', k === 'daily');
 const pushOnHere = () => !!store.getPref('pushToken', '') && pushEnv().api && Notification.permission === 'granted';
 function renderPush(){
   const box = $('#pushBox'); if(!box) return;
@@ -2049,10 +2056,12 @@ function renderPush(){
   else if(!env.api) html = `<p class="push-warn">這個瀏覽器不支援通知。Android 請用 Chrome；iPhone 請先加入主畫面。</p>`;
   else if(Notification.permission === 'denied') html = `<p class="push-warn">通知被關掉了。請到手機的「設定 → 通知」找到「我家冰箱」（或瀏覽器）把通知打開，再回來按下面的按鈕。</p>
     <button class="btn block" data-act="pushOn">🔔 再試一次</button>`;
-  else if(pushOnHere()) html = `<p class="push-ok">✅ 這支手機已開啟每日提醒</p>
-    <div class="mgmt-btns"><button class="btn" data-act="pushTest">📳 測試通知</button><button class="btn" data-act="pushOff">🔕 關閉提醒</button></div>
-    <p class="push-tip">「測試通知」只是確認這支手機能跳出通知；冰箱的提醒內容每天下午 5 點才會送來。</p>`;
-  else html = `<button class="btn primary block" data-act="pushOn">🔔 開啟每日提醒</button>`;
+  else if(pushOnHere()) html = `<p class="push-ok">✅ 這支手機已開啟通知</p>
+    <label class="chk push-opt"><input type="checkbox" data-push="daily" ${pushOpt('daily') ? 'checked' : ''}><span><b>每日提醒</b>：每天下午 5 點，提醒過期、快過期、快沒了、新加入的待買</span></label>
+    <label class="chk push-opt"><input type="checkbox" data-push="live" ${pushOpt('live') ? 'checked' : ''}><span><b>即時通知</b>：家人放進、吃完／丟掉、加入待買、買到時，約 5～10 分鐘內通知。晚上 11 點到早上 8 點不發，早上一起通知</span></label>
+    <div class="mgmt-btns"><button class="btn" data-act="pushTest">📳 測試通知</button><button class="btn" data-act="pushOff">🔕 關閉全部通知</button></div>
+    <p class="push-tip">「測試通知」只是確認這支手機能跳出通知，不會發給其他家人。</p>`;
+  else html = `<button class="btn primary block" data-act="pushOn">🔔 開啟通知</button>`;
   $('#pushState').innerHTML = html;
 }
 /** 取得這支手機的推播代碼並存到雲端（代碼可能會變，所以每天開 App 時更新一次） */
@@ -2062,7 +2071,8 @@ async function pushRegister(){
   if(!token) throw new Error('沒有取得通知代碼');
   const old = store.getPref('pushToken', '');
   if(old && old !== token) store.removePushToken(old, false);
-  await withTimeout(store.savePushToken(token, {email:UI.email, role:UI.actor, ua:navigator.userAgent.slice(0, 200), updatedAt:nowISO()}), 15000, '儲存逾時，請確認網路');
+  await withTimeout(store.savePushToken(token, {email:UI.email, role:UI.actor, daily:pushOpt('daily'), live:pushOpt('live'),
+    ua:navigator.userAgent.slice(0, 200), updatedAt:nowISO()}), 15000, '儲存逾時，請確認網路');
   store.setPref('pushToken', token); store.setPref('pushSync', today());
   return token;
 }
@@ -2075,7 +2085,7 @@ async function pushOn(){
     if(perm !== 'granted'){ toast('沒有允許通知，所以提醒沒有開啟', {type:'warn', ms:5000}); return; }
     $('#pushState').innerHTML = `<p class="push-ok"><span class="spin" aria-hidden="true"></span>設定中，請稍候…</p>`;
     await pushRegister();
-    toast('🔔 已開啟！每天下午 5 點會提醒你');
+    toast('🔔 已開啟！每天下午 5 點會提醒你。想知道家人放了什麼，可以再勾「即時通知」', {ms:6000});
   } catch(e){
     console.error('開啟提醒失敗', e);
     toast('開啟失敗：' + (e.code || e.message), {type:'warn', ms:6000});
@@ -2084,14 +2094,36 @@ async function pushOn(){
 async function pushOff(silent){
   const t = store.getPref('pushToken', '');
   store.setPref('pushToken', ''); store.setPref('pushSync', '');
+  store.setPref('pushDaily', true); store.setPref('pushLive', false);   // 下次開啟時回到預設
   if(t) await withTimeout(store.removePushToken(t, true), 8000).catch(e => console.warn(e));
   renderPush();
-  if(!silent) toast('🔕 已關閉這支手機的每日提醒');
+  if(!silent) toast('🔕 已關閉這支手機的通知');
+}
+/** 勾選／取消「每日提醒」「即時通知」；兩個都取消就等於關閉通知 */
+async function setPushOpt(k, on, el){
+  const key = k === 'daily' ? 'pushDaily' : 'pushLive', prev = pushOpt(k);
+  if(PUSH.busy){ el.checked = prev; return; }
+  if(!on && !pushOpt(k === 'daily' ? 'live' : 'daily')){
+    const ok = await ask({title:'要關閉全部通知嗎？', msg:'兩個都取消的話，這支手機就不會再收到冰箱的任何通知。',
+      buttons:[{label:'取消', value:false}, {label:'🔕 關閉全部通知', value:true, cls:'primary'}]});
+    if(ok) await pushOff(false); else el.checked = prev;
+    return;
+  }
+  if(!navigator.onLine){ el.checked = prev; toast('📴 目前離線，連上網路後再設定', {type:'warn'}); return; }
+  store.setPref(key, on);
+  PUSH.busy = true;
+  try {
+    await pushRegister();
+    toast(k === 'live' ? (on ? '⚡ 已開啟即時通知' : '已關閉即時通知') : (on ? '🔔 已開啟每日提醒' : '已關閉每日提醒'));
+  } catch(e){
+    store.setPref(key, prev);
+    toast('設定失敗：' + (e.code || e.message), {type:'warn', ms:6000});
+  } finally { PUSH.busy = false; renderPush(); }
 }
 async function pushTest(){
   try {
     const reg = await withTimeout(navigator.serviceWorker.ready, 5000);
-    await reg.showNotification('🧊 我家冰箱', {body:'通知正常！每天下午 5 點會在這裡收到冰箱提醒 👍', icon:'icons/icon-192.png', badge:'icons/icon-192.png', tag:'fridge-test', renotify:true});
+    await reg.showNotification('🧊 我家冰箱', {body:'通知正常！之後冰箱的提醒都會在這裡出現 👍', icon:'icons/icon-192.png', badge:'icons/icon-192.png', tag:'fridge-test', renotify:true});
   } catch(e){ toast('無法顯示通知：' + (e.code || e.message), {type:'warn'}); }
 }
 /** 開 App 時：每天更新一次代碼；如果使用者在手機設定裡把通知關了，就把雲端的代碼移除 */
@@ -2497,6 +2529,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('change', e => {
   if(e.target.id === 'quickZone' && UI.sheetItemId) moveItem(UI.sheetItemId, e.target.value, false);
+  if(e.target.dataset && e.target.dataset.push) setPushOpt(e.target.dataset.push, e.target.checked, e.target);
   if(e.target.dataset && e.target.dataset.mrole) changeMemberRole(e.target.dataset.mrole, e.target.value, e.target);
   if(e.target.id === 'histLimit'){
     S.settings.historyLimit = +e.target.value;
