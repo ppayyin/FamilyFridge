@@ -99,8 +99,8 @@ async function loadTokens(){
   const valid = [], orphans = [];
   tokSnap.docs.forEach(doc => {
     const t = doc.data();
-    if(t && t.token && members.has(String(t.email || '').toLowerCase())) valid.push(doc);
-    else orphans.push(doc);
+    if(!t || !t.token || !members.has(String(t.email || '').toLowerCase())) orphans.push(doc);
+    else if(t.daily !== false) valid.push(doc);   // 關掉每日提醒（只開即時通知）的手機不發
   });
   if(MODE !== 'dry') await Promise.all(orphans.map(d => d.ref.delete()));
   return { valid, orphans: orphans.length };

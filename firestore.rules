@@ -66,9 +66,11 @@ service cloud.firestore {
     }
 
     // 更動紀錄（只能新增，不能修改）
+    // serverAt 是即時通知用的伺服器時間，只能是寫入當下的時間（不能偽造，避免擋住之後的通知）
     match /history/{id} {
       allow read: if isMember();
-      allow create: if isMember() && actorOk() && request.resource.data.at is string;
+      allow create: if isMember() && actorOk() && request.resource.data.at is string
+        && (!('serverAt' in request.resource.data) || request.resource.data.serverAt == request.time);
       allow update: if false;
       allow delete: if isAdmin();
     }

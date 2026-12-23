@@ -10,7 +10,7 @@
 | `firebase-config.js` | Firebase 專案設定與 Web Push 公開金鑰（公開資訊，可放 GitHub） |
 | `firestore.rules` | Firestore 安全規則（貼到 Firebase Console 發布） |
 | `manifest.json`、`sw.js`、`icons/` | PWA：加入主畫面、離線開啟 |
-| `worker/` | 每日提醒：Cloudflare Worker，每天 17:00 發送推播 |
+| `worker/` | 通知：Cloudflare Worker，每天 17:00 發每日提醒，每 5 分鐘巡查即時通知 |
 | `push/daily-push.mjs`、`.github/workflows/daily-push.yml` | 每日提醒的手動備援（GitHub Actions） |
 | `dev-server.py` | 本機測試伺服器（`python dev-server.py` → http://localhost:8000） |
 
@@ -40,17 +40,24 @@
 | `members/{email}` | 家庭成員：`role`、`admin` |
 | `items/{id}` | 食材（刪除時只標記 `deleted`，60 天後由管理員端自動永久清除） |
 | `shopping/{id}` | 補貨清單 |
-| `history/{id}` | 更動紀錄（只能新增） |
+| `history/{id}` | 更動紀錄（只能新增）；`serverAt` 是寫入當下的伺服器時間，即時通知用它判斷新舊 |
 | `meta/settings` | 共用設定（紀錄保留上限） |
-| `pushTokens/{token}` | 每日提醒的推播代碼（每支手機一筆：`email`、`role`、`updatedAt`） |
+| `meta/pushLive` | 即時通知的進度（`since`＝已處理到的 `serverAt`），由 Worker 寫入 |
+| `pushTokens/{token}` | 推播代碼（每支手機一筆：`email`、`role`、`daily`、`live`、`updatedAt`）。沒有 `daily` 欄位的舊資料視為開啟每日提醒 |
 
 每筆資料都包含 `actor`（更動角色）與 `updatedAt`（ISO 時間）。所有時間都存成 UTC，結尾有 `Z`，比台灣時間少 8 小時；App 顯示時會自動換成手機的當地時間。安全規則會檢查一般成員寫入的 `actor` 必須等於自己的角色。
 
-## 每日提醒（推播）設定
+## 通知（推播）設定
 
 每天台灣時間 17:00（下午 5 點），由 **Cloudflare Worker**（`worker/`）讀取 Firestore，再透過 FCM 通知「過期、快過期、快沒了、24 小時內新加入的待買」。沒有要提醒的事項時，當天不會發送。Cloudflare 免費方案不需要信用卡。
 
 GitHub Actions 的排程實測會晚 2～3 小時，所以改成由 Worker 負責。原本的 `push/daily-push.mjs` 保留下來，當作「手動備援」。
+
+**即時通知**：Worker 每 5 分鐘巡查一次「更動紀錄」，家人放進、吃完／丟掉、加入待買、買到，以及管理員的匯入、清空、載入示範，都會通知其他家人。
+- 連續操作會等最新一筆安靜 2 分鐘才發，最久等 10 分鐘，合成一則。
+- 操作者自己的手機不會收到。
+- 台灣時間 23:00～08:00 不發，早上把整晚的合成一則。
+- 每支手機可以在 App 裡分別勾選「每日提醒」「即時通知」。即時通知預設關閉。
 
 ### 一、Firebase（每個專案做一次）
 
@@ -67,15 +74,18 @@ GitHub Actions 的排程實測會晚 2～3 小時，所以改成由 Worker 負�
    - `FIREBASE_SA`：正式專案的服務帳號金鑰（整份 JSON）。取得方式：Firebase Console → 專案設定 → 服務帳戶 → 產生新的私密金鑰。貼上後，**刪除電腦裡的 JSON 檔**。
    - `ADMIN_KEY`：手動測試用的通關密語，自己想一串夠長的亂數。
 3. 手動測試：在瀏覽器打開 `https://<worker 網址>/run/<模式>?key=<ADMIN_KEY>`。
-   - `dry`：只計算，不發送。
-   - `test`：發一則測試通知。
-   - `daily`：發正式提醒。
+   - `dry`：每日提醒只計算，不發送。
+   - `test`：發一則測試通知（給有開每日提醒的手機）。
+   - `daily`：發每日提醒。
+   - `live`：即時通知照正常規則巡查一次。
+   - `live-force`：不管夜間與等待時間，有新紀錄就發。
+   - `live-self`：同 `live-force`，而且連操作者自己的手機也發。自己操作、自己收，方便測試。
 
    網址或 key 不對時，一律回 404。
-4. 排程時間在 `worker/wrangler.jsonc` 的 `crons` 設定，使用 UTC。`0 9 * * *` 就是台灣 17:00。
+4. 排程時間在 `worker/wrangler.jsonc` 的 `crons` 設定，使用 UTC。`0 9 * * *` 是台灣 17:00 的每日提醒（這個字串在 `src/index.js` 也有用到，改時間要兩邊一起改）。`*/5 * * * *` 是即時通知的巡查。
 5. 執行紀錄：Worker → 觀察（Observability／Logs）。紀錄只有數量，不含食材名稱和 Email。
 
-修改 `worker/` 之後，合併到 `main`，Cloudflare 就會自動重新部署。本機測試指令：`node worker/test/test.mjs`（使用假的伺服器，不需要金鑰）。
+修改 `worker/` 之後，合併到 `main`，Cloudflare 就會自動重新部署。本機測試指令：`node worker/test/test.mjs` 與 `node worker/test/test-live.mjs`（使用假的伺服器，不需要金鑰）。
 
 ### 三、GitHub Actions（手動備援）
 
@@ -83,7 +93,7 @@ Worker 出問題時：GitHub → Actions → 每日提醒（手動備援）→ R
 
 ### 四、在手機上開啟
 
-App →「更動紀錄」頁 →「每日提醒」→ 開啟。iPhone 必須先「加入主畫面」，並從主畫面的圖示打開。
+App →「更動紀錄」頁 →「通知」→ 開啟，再勾選要收「每日提醒」或「即時通知」。iPhone 必須先「加入主畫面」，並從主畫面的圖示打開。
 
 ## 更新版本
 

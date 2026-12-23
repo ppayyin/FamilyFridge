@@ -103,11 +103,14 @@ export async function signJwt(sa, nowSec) {
   return `${head}.${claim}.${b64u(sig)}`;
 }
 
-function createGoogle(sa, fetchFn) {
-  let tok = null, exp = 0, calls = 0;
+// 授權碼快取：同一個 Worker 執行個體連續被叫醒時可以沿用，省下簽名的運算時間（不保證每次都在）
+const tokenCache = new Map();
+export function createGoogle(sa, fetchFn) {
+  let calls = 0;
   async function token() {
     const nowSec = Math.floor(Date.now() / 1000);
-    if (tok && nowSec < exp - 60) return tok;
+    const hit = tokenCache.get(sa.client_email);
+    if (hit && nowSec < hit.exp - 120) return hit.tok;
     const r = await fetchFn(TOKEN_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -116,8 +119,8 @@ function createGoogle(sa, fetchFn) {
     calls++;
     if (!r.ok) throw new Error(`取得 Google 授權失敗（HTTP ${r.status}），請確認服務帳號金鑰是否正確`);
     const j = await r.json();
-    tok = j.access_token; exp = nowSec + (j.expires_in || 3600);
-    return tok;
+    tokenCache.set(sa.client_email, { tok: j.access_token, exp: nowSec + (j.expires_in || 3600) });
+    return j.access_token;
   }
   return {
     pid: sa.project_id,
@@ -131,7 +134,7 @@ function createGoogle(sa, fetchFn) {
 }
 
 /* ---------- Firestore / FCM ---------- */
-const fsBase = pid => `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents`;
+export const fsBase = pid => `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents`;
 
 async function queryNotDeleted(g, collection, fields) {
   const r = await g.call(`${fsBase(g.pid)}:runQuery`, {
@@ -148,7 +151,7 @@ async function queryNotDeleted(g, collection, fields) {
   return (await r.json()).filter(x => x.document).map(x => decodeFields(x.document.fields));
 }
 
-async function listDocs(g, collection, fields) {
+export async function listDocs(g, collection, fields) {
   const out = [];
   let pageToken = '';
   do {
@@ -164,9 +167,9 @@ async function listDocs(g, collection, fields) {
   return out;
 }
 
-const delDoc = (g, name) => g.call(`https://firestore.googleapis.com/v1/${name}`, { method: 'DELETE' }).catch(() => null);
+export const delDoc = (g, name) => g.call(`https://firestore.googleapis.com/v1/${name}`, { method: 'DELETE' }).catch(() => null);
 
-async function sendOne(g, token, title, body, tag) {
+export async function sendOne(g, token, title, body, tag) {
   const r = await g.call(`https://fcm.googleapis.com/v1/projects/${g.pid}/messages:send`, {
     method: 'POST',
     body: JSON.stringify({
@@ -194,12 +197,29 @@ async function sendOne(g, token, title, body, tag) {
  * 執行一次提醒。mode：daily（正式）｜test（測試通知）｜dry（只計算不發送）
  * 回傳只含數量的結果物件。
  */
-export async function runJob(env, mode, deps = {}) {
-  const fetchFn = deps.fetch || fetch;
-  const now = deps.now || new Date();
+export function parseSA(env) {
   let sa;
   try { sa = JSON.parse(env.FIREBASE_SA); } catch (_) { throw new Error('FIREBASE_SA 不是有效的 JSON（請貼上整份服務帳號金鑰）'); }
   if (!sa.private_key || !sa.client_email || !sa.project_id) throw new Error('FIREBASE_SA 缺少必要欄位，請確認貼的是服務帳號金鑰');
+  return sa;
+}
+/** 讀取開啟通知的裝置：只留還在家庭成員名單裡的；回傳 {valid, orphans, roleOf} */
+export async function loadDevices(g, filter) {
+  const [tokDocs, memDocs] = await Promise.all([listDocs(g, 'pushTokens', ['token', 'email', 'daily', 'live']), listDocs(g, 'members', ['role'])]);
+  const roleOf = new Map(memDocs.map(m => [m.id, m.data.role]));
+  const valid = [], orphans = [];
+  tokDocs.forEach(t => {
+    const email = String(t.data.email || '').toLowerCase();
+    if (!t.data.token || !roleOf.has(email)) orphans.push(t);
+    else if (filter(t.data)) valid.push({ ...t, role: roleOf.get(email) });
+  });
+  return { valid, orphans, roleOf };
+}
+
+export async function runJob(env, mode, deps = {}) {
+  const fetchFn = deps.fetch || fetch;
+  const now = deps.now || new Date();
+  const sa = parseSA(env);
 
   const g = createGoogle(sa, fetchFn);
   const today = ymd(now);
@@ -217,10 +237,8 @@ export async function runJob(env, mode, deps = {}) {
     out.counts = dg.counts; title = dg.title; body = dg.body;
   }
 
-  const [tokDocs, memDocs] = await Promise.all([listDocs(g, 'pushTokens', ['token', 'email']), listDocs(g, 'members', ['role'])]);
-  const members = new Set(memDocs.map(m => m.id));
-  const valid = [], orphans = [];
-  tokDocs.forEach(t => (t.data.token && members.has(String(t.data.email || '').toLowerCase()) ? valid : orphans).push(t));
+  // 每日提醒：沒有 daily 欄位的舊資料視為開啟
+  const { valid, orphans } = await loadDevices(g, d => d.daily !== false);
   out.devices = valid.length; out.orphans = orphans.length;
 
   if (mode === 'dry') { out.note = 'dry 模式：不發送'; out.calls = g.calls; return out; }
