@@ -6,7 +6,7 @@
  * - 推播：收到每日提醒時顯示通知，點通知打開 App
  * 更新網頁檔案後，請把 VERSION 加 1，讓舊快取被清除。
  */
-const VERSION = 'v2.1.5';
+const VERSION = 'v2.1.12';
 
 // 每日提醒：GitHub Actions 透過 FCM 送來，內容在 notification / data 裡
 self.addEventListener('push', e => {

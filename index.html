@@ -67,7 +67,8 @@ h2,h3{margin:0}
 .panel{display:none}
 body[data-panel="add"] #panel-add,
 body[data-panel="shop"] #panel-shop,
-body[data-panel="log"] #panel-log{display:block}
+body[data-panel="log"] #panel-log,
+body[data-panel="guide"] #panel-guide{display:block}
 @media (max-width:899px){
   body:not([data-view="fridge"]) #col-fridge{display:none}
   body[data-view="fridge"] #col-panel{display:none}
@@ -95,7 +96,7 @@ body[data-panel="log"] #panel-log{display:block}
 .remind-toggle{min-height:44px;min-width:44px;padding:0 10px;border-radius:10px;color:var(--muted);font-size:13px}
 .remind-list{max-height:200px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 8px 8px;display:flex;flex-direction:column;gap:6px}
 .remind.collapsed .remind-list,.remind.collapsed .scroll-hint{display:none}
-.scroll-hint{font-size:11px;color:var(--muted);text-align:center;padding:0 0 6px;margin-top:-2px}
+.scroll-hint{font-size:12px;color:var(--muted);text-align:center;padding:8px 0 10px;margin-top:4px;}
 .rcard{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 10px;border-radius:12px;text-align:left;border:1px solid var(--line);flex-shrink:0}
 .rcard.st-expired{background:var(--exp-bg);border-color:#f4c3bd}
 .rcard.st-soon{background:var(--soon-bg);border-color:#f3dc9b}
@@ -361,7 +362,8 @@ body.is-dragging,body.is-dragging *{user-select:none;-webkit-user-select:none;cu
 .qty-btns.n5{grid-template-columns:repeat(3,1fr)}
 .qty-btns.n5 .qcustom{grid-column:span 2}
 .qcustom{background:#fff!important;color:var(--ink)!important;border-color:var(--line)!important}
-.qty-tip{font-size:12px;color:var(--muted);margin:8px 0 0;text-align:center}
+.qty-tip{font-size:15px;font-weight:700;color:#5e3c00;background:#fff3c4;border-radius:10px;padding:8px 10px;margin:0 0 10px;text-align:center;line-height:1.45}
+.qty-result small{display:block;font-size:14px;font-weight:700;margin-top:2px}
 .qty-result{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--fresh-bg);color:var(--fresh);font-weight:800;font-size:16px;text-align:center}
 .qty-result.pop{animation:qtyPop .5s}
 @keyframes qtyPop{0%{transform:scale(.92);opacity:.3}60%{transform:scale(1.04)}100%{transform:none;opacity:1}}
@@ -434,6 +436,13 @@ details.sh-edit[open] summary::after{content:'▴'}
 
 /* 紀錄 */
 .hlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.hsearch{position:relative;margin:0 0 8px}
+.hsearch input{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 46px 0 12px;background:#fff;font-size:16px;-webkit-appearance:none;appearance:none}
+.hsearch input::-webkit-search-cancel-button{display:none}
+.hsearch input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.hs-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;color:var(--muted);font-size:16px;font-weight:700}
+.hs-info{font-size:12.5px;color:var(--ink2);margin:0 0 8px;line-height:1.5}
+.hlist mark{background:#ffe08a;color:inherit;border-radius:3px;padding:0 1px}
 .hrow{background:#fff;border-radius:12px;padding:8px 12px;box-shadow:var(--shadow);font-size:13px}
 .h1{display:flex;flex-wrap:wrap;gap:4px;align-items:center;color:var(--ink2)}
 .h1 time{font-variant-numeric:tabular-nums}
@@ -510,13 +519,19 @@ body.gated .app-head,body.gated main,body.gated .bottom-nav{display:none!importa
 .mform input{grid-column:1/-1;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:#fff}
 .mform input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 #histMore{margin:0 0 10px}
-.guide summary{font-size:16px;font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}
-.guide summary::-webkit-details-marker{display:none}
-.guide summary::after{content:'▾';margin-left:auto;color:var(--muted)}
-.guide details[open] summary::after{content:'▴'}
-.guide ol{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
-.guide li{font-size:15.5px;line-height:1.6}
-.guide .eg{display:block;font-size:14px;color:var(--ink2);background:#f6f4ef;border-radius:8px;padding:6px 10px;margin-top:4px}
+.guide-btn{margin:0 0 12px;min-height:52px;font-size:17px;font-weight:800;background:#fff3c4;border-color:#e8cf7a;color:#5e3c00}
+.guide-back{margin:0 0 10px;min-height:48px;font-weight:700}
+.gb-w{display:none}
+@media (min-width:900px){.gb-n{display:none}.gb-w{display:inline}}
+.guide{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.gitem{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.gitem summary{font-size:17px;font-weight:800;cursor:pointer;min-height:52px;padding:0 14px;display:flex;align-items:center;list-style:none}
+.gitem summary::-webkit-details-marker{display:none}
+.gitem summary::after{content:'▾';margin-left:auto;color:var(--muted)}
+.gitem[open] summary::after{content:'▴'}
+.gitem[open] summary{background:#faf6ea}
+.gbody{padding:8px 14px 14px;font-size:15.5px;line-height:1.7}
+.guide .eg{display:block;font-size:14px;color:var(--ink2);background:#f6f4ef;border-radius:8px;padding:6px 10px;margin-top:6px}
 .guide .eg.warn{background:var(--soon-bg);color:#6b4300}
 .guide-foot{font-size:13.5px!important;margin:12px 0 0!important}
 
@@ -572,6 +587,7 @@ body.gated .app-head,body.gated main,body.gated .bottom-nav{display:none!importa
     <div class="panel" id="panel-add"></div>
     <div class="panel" id="panel-shop"></div>
     <div class="panel" id="panel-log"></div>
+    <div class="panel" id="panel-guide"></div>
   </section>
 </main>
 
@@ -966,7 +982,7 @@ const store = CLOUD ? new FirestoreAdapter(window.FIREBASE_CONFIG) : new LocalSt
 let S = null; // 共用資料
 const UI = {
   actor:'媽媽', doors:{}, view:'fridge', panel:'add',
-  filter:null, query:'', remindCollapsed:false, histPage:0,
+  filter:null, query:'', remindCollapsed:false, histPage:0, histQ:'',
   autoOpen:new Set(), sheetItemId:null,
   isAdmin:false, email:'', sync:'ok', members:[], histExtra:[], histHasMore:false, renderPending:false
 };
@@ -1305,8 +1321,8 @@ function renderFridge(){
 function renderNav(){
   const n = activeShop().length;
   $$('[data-shopcnt]').forEach(b => { b.textContent = n; b.hidden = n === 0; });
-  $$('.bottom-nav [data-act="nav"]').forEach(b => b.classList.toggle('on', b.dataset.view === UI.view));
-  $$('.panel-tabs [data-act="nav"]').forEach(b => b.classList.toggle('on', b.dataset.view === UI.panel));
+  $$('.bottom-nav [data-act="nav"]').forEach(b => b.classList.toggle('on', b.dataset.view === (UI.view === 'guide' ? 'log' : UI.view)));
+  $$('.panel-tabs [data-act="nav"]').forEach(b => b.classList.toggle('on', b.dataset.view === (UI.panel === 'guide' ? 'log' : UI.panel)));
 }
 
 function setView(v){
@@ -1315,8 +1331,14 @@ function setView(v){
   document.body.dataset.view = v;
   document.body.dataset.panel = UI.panel;
   renderNav();
-  if(!isWide()) window.scrollTo(0, 0);
-  else if(v !== 'fridge') $('#col-panel').scrollTop = 0;
+  toTop(v !== 'fridge');
+}
+/* 直接跳到最頂（不做捲動動畫、不對齊任何區塊） */
+function toTop(panel){
+  if(!isWide()){
+    try { window.scrollTo({top:0, left:0, behavior:'instant'}); } catch(e){ window.scrollTo(0, 0); }
+    document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
+  } else if(panel) $('#col-panel').scrollTop = 0;
 }
 
 /* =========================================================
@@ -1546,9 +1568,9 @@ function sheetTopHTML(it){
   <div class="sh-meta">最後更動：${actorEmo(it.actor)} ${esc(it.actor)}・${fmtTime(it.updatedAt)}　｜　購買 ${md(it.buyDate)}</div>
   <section class="sh-qty">
     <div class="qty-now"><small>目前數量</small><b>${fmtQty(it.qty)}</b><span>${esc(it.unit)}</span></div>
+    <p class="qty-tip">👆 按一下就自動存好，不用另外存檔</p>
     <div class="qty-btns n${btns.length}">${btns.map(([k, l]) => `<button class="qbtn ${k === 'custom' ? 'qcustom' : ''}" data-act="qty" data-mode="${k}" ${it.qty <= 0 && k !== 'custom' ? 'disabled' : ''}>${l}</button>`).join('')}</div>
-    ${qm ? `<div class="qty-result ${Date.now() - qm.at < 800 ? 'pop' : ''}" role="status">${esc(qm.text)}</div>` : ''}
-    <p class="qty-tip">按一下就馬上生效（不用存檔），每按一下算一次</p>
+    ${qm ? `<div class="qty-result ${Date.now() - qm.at < 800 ? 'pop' : ''}" role="status">${esc(qm.text)}<small>💾 已經自動存好了</small></div>` : ''}
   </section>
   <div class="sh-row"><button class="toggle ${it.opened ? 'on' : ''}" data-act="toggleOpened" aria-pressed="${it.opened}">${it.opened ? '🟠 已開封（點一下取消）' : '⚪ 標記為已開封'}</button></div>
   ${restock}
@@ -1626,7 +1648,7 @@ async function setQty(it, next, note){
   if(it.qty === 0){
     const r = await ask({title:`「${it.name}」用完了嗎？`, msg:'數量已經歸零。',
       buttons:[{label:'先保留', value:'keep'}, {label:'✅ 已吃完', value:'eat', cls:'primary'}]});
-    if(r === 'eat') finishItem(it.id, 'eaten');
+    if(r === 'eat') finishItem(it.id, 'eaten', true);
   }
 }
 /* 自訂數量視窗：「用掉多少」或「還剩多少」；回傳新的數量，取消則回傳 null */
@@ -1735,7 +1757,7 @@ async function saveEdit(){
   if(it.qty === 0){
     const a = await ask({title:`「${it.name}」用完了嗎？`, msg:'數量為 0。',
       buttons:[{label:'先保留', value:'keep'}, {label:'✅ 已吃完', value:'eat', cls:'primary'}]});
-    if(a === 'eat') finishItem(it.id, 'eaten');
+    if(a === 'eat') finishItem(it.id, 'eaten', true);
   }
   return true;
 }
@@ -1766,15 +1788,19 @@ function moveItem(id, zid, fromDrag){
   toast(n > z.cap ? `📦 已移到 ${z.short}（已超過建議容量 ${z.cap} 件）` : `📦 ${it.name} 已移到 ${z.short}`, {type:n > z.cap ? 'warn' : ''});
   if(fromDrag) flashCard(id, false);
 }
-async function finishItem(id, kind){
+/** 吃完／丟棄：都會先確認。confirmed＝呼叫的地方已經問過了（例如減量到 0 時問過「用完了嗎？」），不再重複問 */
+async function finishItem(id, kind, confirmed){
   const it = findItem(id); if(!it || it.deleted) return;
-  if(kind === 'discarded'){
-    const ok = await ask({title:`丟棄「${it.name}」？`, msg:'會從冰箱移除，並寫入更動紀錄。',
-      buttons:[{label:'取消', value:false}, {label:'🗑️ 確定丟棄', value:true, cls:'danger-solid'}]});
+  if(!confirmed){
+    const ok = kind === 'discarded'
+      ? await ask({title:`丟棄「${it.name}」？`, msg:'會從冰箱移除，並寫入更動紀錄。',
+          buttons:[{label:'取消', value:false}, {label:'🗑️ 確定丟棄', value:true, cls:'danger-solid'}]})
+      : await ask({title:`「${it.name}」吃完了嗎？`, msg:'會從冰箱移除，並寫入更動紀錄。',
+          buttons:[{label:'還沒', value:false}, {label:'✅ 吃完了', value:true, cls:'primary'}]});
     if(!ok) return;
   }
   it.deleted = true; it.deletedAt = nowISO(); it.removeReason = kind; touch(it);
-  log(kind === 'eaten' ? '吃完' : '丟棄', it.name, `${fmtQty(it.qty)} ${it.unit}・${ZMAP[it.zone].short}`);
+  log(kind === 'eaten' ? '吃完' : '丟棄', it.name, `${fmtQty(it.qty)} ${it.unit}・${ZMAP[it.zone].short}・到期 ${md(it.expDate)}`);
   closeSheet();
   commit();
   const actions = [{label:'復原', fn:() => undoFinish(it)}];
@@ -1932,8 +1958,12 @@ async function shopClear(){
 const PER_PAGE = 5;   // 更動紀錄每頁筆數
 function initLogPanel(){
   $('#panel-log').innerHTML = `
+    <button class="btn block guide-btn" data-act="nav" data-view="guide">📖 使用說明</button>
     <h2>📋 更動紀錄</h2>
     <p class="who">全家的每一筆操作都會記錄下來（每頁 ${PER_PAGE} 筆）</p>
+    <div class="hsearch"><input type="search" id="histQ" placeholder="🔍 搜尋紀錄：食材、家人、動作、日期" autocomplete="off" enterkeyhint="search" aria-label="搜尋紀錄">
+      <button type="button" class="hs-x" data-act="histClear" aria-label="清除搜尋" hidden>✕</button></div>
+    <p class="hs-info" id="histInfo" hidden></p>
     <ul class="hlist" id="histList"></ul>
     <div class="pager" id="histPager"></div>
     <div id="histMore"></div>
@@ -1973,55 +2003,74 @@ function initLogPanel(){
         </select>
       </label>
     </section>
-    <section class="mgmt guide" id="guideBox">
-      <details open>
-        <summary>📖 使用說明</summary>
-        <ol>
-          <li><b>🧊 看冰箱</b>：點門或抽屜就會打開，再點一次關上。
-            <span class="eg">🟢 綠色＝新鮮　🟡 黃色＝快過期　🔴 紅色＝過期了</span></li>
-          <li><b>➕ 買東西回來</b>：按下面的「採買入庫」→ 點常見食材或自己打名稱 → 按「儲存」，看到大大的「已放進冰箱」再按「好」，就放好了。
-            <span class="eg">例：買了 2 盒豆腐 → 名稱「豆腐」、數量「2」、單位「盒」，到期日看包裝直接選</span>
-            <span class="eg">到期日選好之後，如果又按了「+7 天」，系統會先問你要不要改，不會偷偷改掉</span>
-            <span class="eg warn">⚠️ 新的東西一定要從「採買入庫」加，不要點舊的食材去改名字，不然舊的會不見（改名字時系統也會再問你一次）</span></li>
-          <li><b>✂️ 用掉一些</b>：點那樣食材 → 按「−1」、「−0.5」或「剩一半」，按一下就算一次，不用存檔。按完下面會出現綠色的「已減少 4 → 3」，就是有記下來了。
-            <span class="eg">例：1 顆高麗菜煮了 3/4 → 按「自訂」→「用掉多少」填 0.75 → 確定，剩 0.25 顆</span></li>
-          <li><b>✅ 吃完、丟掉</b>：點食材 → 按「已吃完」或「已丟棄」。按錯了，馬上按下方跳出來的「復原」。</li>
-          <li><b>📦 換位置</b>：點食材 → 在「移到」選新的位置。</li>
-          <li><b>✏️ 改資料</b>：點食材 → 「編輯詳細資料」→ 改完按「💾 儲存變更」，看到「已儲存修改」再按「好」。改到一半想離開，按右上角 ✕，沒存的話系統會問你要不要存起來。</li>
-          <li><b>🛒 要買的東西</b>：按「補貨清單」打名稱加入，買到後點左邊的方框打勾。</li>
-          <li><b>⚠️ 最上面的提醒</b>：快過期的東西會排在最上面，點它就能處理。</li>
-          <li><b>🔔 通知</b>：在這一頁「通知」按「開啟通知」→ 跳出問題時按「允許」，每天下午 5 點會提醒哪些東西快過期。
-            <span class="eg">想知道家人放了什麼、吃完什麼，再勾「即時通知」。約 5～10 分鐘內會通知你，自己做的不會通知自己；晚上 11 點到早上 8 點不會響，早上一次告訴你</span>
-            <span class="eg">iPhone 要先在 Safari 按下方「分享」⬆️ →「加入主畫面」，之後都從主畫面的冰箱圖示打開</span></li>
-        </ol>
-        <p class="guide-foot">改了什麼，畫面會自動更新；誰做了什麼，都記在這一頁上方的紀錄裡。</p>
-      </details>
-    </section>`;
+    `;
+  $('#histQ').addEventListener('input', e => { UI.histQ = e.target.value; UI.histPage = 0; renderHistory(); });
   $('#memberForm').addEventListener('submit', async e => {
     e.preventDefault();
     const ok = await addMember($('#mEmail').value, $('#mRole').value);
     if(ok) $('#mEmail').value = '';
   });
 }
+function initGuidePanel(){
+  $('#panel-guide').innerHTML = `
+    <button class="btn block guide-back" data-act="guideBack">← <span class="gb-n">回冰箱</span><span class="gb-w">回更動紀錄</span></button>
+    <h2>📖 使用說明</h2>
+    <p class="who">點下面的標題，看那一項怎麼做</p>
+    <div class="guide">
+        <details class="gitem"><summary>🧊 看冰箱</summary><div class="gbody">點門或抽屜就會打開，再點一次關上。
+            <span class="eg">🟢 綠色＝新鮮　🟡 黃色＝快過期　🔴 紅色＝過期了</span></div></details>
+        <details class="gitem"><summary>➕ 買東西回來</summary><div class="gbody">按下面的「採買入庫」→ 點常見食材或自己打名稱 → 按「儲存」，看到大大的「已放進冰箱」再按「好」，就放好了。
+            <span class="eg">例：買了 2 盒豆腐 → 名稱「豆腐」、數量「2」、單位「盒」，到期日看包裝直接選</span>
+            <span class="eg">到期日選好之後，如果又按了「+7 天」，系統會先問你要不要改，不會偷偷改掉</span>
+            <span class="eg warn">⚠️ 新的東西一定要從「採買入庫」加，不要點舊的食材去改名字，不然舊的會不見（改名字時系統也會再問你一次）</span></div></details>
+        <details class="gitem"><summary>✂️ 用掉一些</summary><div class="gbody">點那樣食材 → 按「−1」、「−0.5」或「剩一半」，按一下就算一次，不用存檔。按完下面會出現綠色的「已減少 4 → 3・已經自動存好了」，不用再找存檔的按鈕。
+            <span class="eg">例：1 顆高麗菜煮了 3/4 → 按「自訂」→「用掉多少」填 0.75 → 確定，剩 0.25 顆</span></div></details>
+        <details class="gitem"><summary>✅ 吃完、丟掉</summary><div class="gbody">點食材 → 按「已吃完」或「已丟棄」，系統會再問一次，按「吃完了」或「確定丟棄」才算數。按錯了，馬上按下方跳出來的「復原」。</div></details>
+        <details class="gitem"><summary>📦 換位置</summary><div class="gbody">點食材 → 在「移到」選新的位置。</div></details>
+        <details class="gitem"><summary>✏️ 改資料</summary><div class="gbody">點食材 → 「編輯詳細資料」→ 改完按「💾 儲存變更」，看到「已儲存修改」再按「好」。改到一半想離開，按右上角 ✕，沒存的話系統會問你要不要存起來。</div></details>
+        <details class="gitem"><summary>🛒 要買的東西</summary><div class="gbody">按「補貨清單」打名稱加入，買到後點左邊的方框打勾。</div></details>
+        <details class="gitem"><summary>⚠️ 最上面的提醒</summary><div class="gbody">快過期的東西會排在最上面，點它就能處理。</div></details>
+        <details class="gitem"><summary>🔔 通知</summary><div class="gbody">到「更動紀錄」頁下方的「通知」按「開啟通知」→ 跳出問題時按「允許」，每天下午 5 點會提醒哪些東西快過期。
+            <span class="eg">想知道家人放了什麼、吃完什麼，再勾「即時通知」。約 5～10 分鐘內會通知你，自己做的不會通知自己；晚上 11 點到早上 8 點不會響，早上一次告訴你</span>
+            <span class="eg">iPhone 要先在 Safari 按下方「分享」⬆️ →「加入主畫面」，之後都從主畫面的冰箱圖示打開</span></div></details>
+    </div>
+    <p class="guide-foot">改了什麼，畫面會自動更新；誰做了什麼，都記在「更動紀錄」頁的紀錄裡。「吃完」和「丟棄」的紀錄會寫上那樣食材原本的到期日，想知道它是哪天到期的，直接看紀錄就好。想找以前的紀錄，在「更動紀錄」頁上方的搜尋框打食材名稱、家人或日期（例如「鮮奶」「12/20」），可以一次打好幾個字，找到的字會標黃色。</p>`;
+}
 function allHistory(){
   const seen = new Set(S.history.map(h => h.id));
   return S.history.concat(UI.histExtra.filter(h => !seen.has(h.id)));
 }
+/** 搜尋：空白隔開的每個關鍵字都要符合（不分大小寫、全半形）；回傳 {list, re}，re 用來把符合的字標黃 */
+function searchHistory(all){
+  const raw = String(UI.histQ || '').trim().split(/\s+/).filter(Boolean);
+  if(!raw.length) return {list:all, re:null};
+  const keys = raw.map(norm).filter(Boolean);
+  const list = all.filter(h => {
+    const hay = norm(`${h.actor} ${h.action} ${h.name} ${h.detail} ${fmtTime(h.at)}`);
+    return keys.every(k => hay.includes(k));
+  });
+  const re = new RegExp(`(${raw.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+  return {list, re};
+}
+const hl = (text, re) => re ? String(text ?? '').split(re).map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join('') : esc(text);
 function renderHistory(){
-  const list = allHistory(), total = list.length;
+  const all = allHistory(), {list, re} = searchHistory(all), total = list.length;
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   UI.histPage = Math.min(Math.max(0, UI.histPage), pages - 1);
   const rows = list.slice(UI.histPage * PER_PAGE, (UI.histPage + 1) * PER_PAGE);
   $('#histList').innerHTML = rows.length ? rows.map(h => `
     <li class="hrow">
-      <div class="h1"><time>${fmtTime(h.at)}</time><span class="sep">｜</span><span>${actorEmo(h.actor)} ${esc(h.actor)}</span><span class="sep">｜</span><b class="hact ${ACTION_CLASS[h.action] || ''}">${esc(h.action)}</b></div>
-      <div class="h2l"><b>${esc(h.name)}</b>${h.detail ? `<span class="sep">｜</span><span>${esc(h.detail)}</span>` : ''}</div>
-    </li>`).join('') : `<li class="empty">還沒有任何紀錄</li>`;
+      <div class="h1"><time>${hl(fmtTime(h.at), re)}</time><span class="sep">｜</span><span>${actorEmo(h.actor)} ${hl(h.actor, re)}</span><span class="sep">｜</span><b class="hact ${ACTION_CLASS[h.action] || ''}">${hl(h.action, re)}</b></div>
+      <div class="h2l"><b>${hl(h.name, re)}</b>${h.detail ? `<span class="sep">｜</span><span>${hl(h.detail, re)}</span>` : ''}</div>
+    </li>`).join('') : `<li class="empty">${re ? `找不到符合「${esc(UI.histQ.trim())}」的紀錄` : '還沒有任何紀錄'}</li>`;
   $('#histPager').innerHTML = pages > 1 ? `
     <button data-act="histPage" data-d="-1" ${UI.histPage === 0 ? 'disabled' : ''} aria-label="上一頁">‹</button>
     <span>第 ${UI.histPage + 1} / ${pages} 頁・共 ${total} 筆</span>
     <button data-act="histPage" data-d="1" ${UI.histPage >= pages - 1 ? 'disabled' : ''} aria-label="下一頁">›</button>` : (total ? `<span>共 ${total} 筆</span>` : '');
   const more = CLOUD && (UI.histExtra.length ? UI.histHasMore : store.hasMoreHistory);
+  $('.hs-x').hidden = !UI.histQ;
+  $('#histInfo').hidden = !re;
+  if(re) $('#histInfo').textContent = `找到 ${total} 筆` + (more ? `（只搜尋已載入的 ${all.length} 筆，更早的紀錄請按最下面「載入更早的紀錄」）` : '');
   $('#histMore').innerHTML = more && UI.histPage >= pages - 1
     ? `<button class="btn block" data-act="loadOlder">⬇️ 載入更早的紀錄</button>` : '';
 
@@ -2473,6 +2522,7 @@ const ACTIONS = {
   remindToggle: () => { UI.remindCollapsed = !UI.remindCollapsed; store.setPref('remindCollapsed', UI.remindCollapsed); renderReminders(); },
   openItem: a => openItemSheet(a.dataset.id),
   nav: a => setView(a.dataset.view),
+  guideBack: () => setView(isWide() ? 'log' : 'fridge'),
   closeSheet: () => requestCloseSheet(),
   qty: a => adjustQty(a.dataset.mode),
   toggleOpened: () => toggleOpened(),
@@ -2485,7 +2535,8 @@ const ACTIONS = {
   shopCheck: a => shopCheck(a.dataset.id),
   shopDel: a => shopDel(a.dataset.id),
   shopClear: () => shopClear(),
-  histPage: a => { UI.histPage += +a.dataset.d; renderHistory(); $('#panel-log').scrollIntoView({block:'start'}); },
+  histPage: a => { UI.histPage += +a.dataset.d; renderHistory(); toTop(true); },
+  histClear: () => { UI.histQ = ''; $('#histQ').value = ''; UI.histPage = 0; renderHistory(); $('#histQ').focus(); },
   export: () => exportJSON(),
   import: () => $('#importFile').click(),
   demo: () => loadDemo(),
@@ -2632,7 +2683,7 @@ async function init(){
     $('.brand p').textContent += '｜單機模式';
   }
   S = normalizeState({});
-  buildFridge(); initAddPanel(); initShopPanel(); initLogPanel();
+  buildFridge(); initAddPanel(); initShopPanel(); initLogPanel(); initGuidePanel();
   setView('fridge');
   registerSW();
 
