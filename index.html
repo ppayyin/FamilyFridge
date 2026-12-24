@@ -1626,7 +1626,7 @@ async function setQty(it, next, note){
   if(it.qty === 0){
     const r = await ask({title:`「${it.name}」用完了嗎？`, msg:'數量已經歸零。',
       buttons:[{label:'先保留', value:'keep'}, {label:'✅ 已吃完', value:'eat', cls:'primary'}]});
-    if(r === 'eat') finishItem(it.id, 'eaten');
+    if(r === 'eat') finishItem(it.id, 'eaten', true);
   }
 }
 /* 自訂數量視窗：「用掉多少」或「還剩多少」；回傳新的數量，取消則回傳 null */
@@ -1735,7 +1735,7 @@ async function saveEdit(){
   if(it.qty === 0){
     const a = await ask({title:`「${it.name}」用完了嗎？`, msg:'數量為 0。',
       buttons:[{label:'先保留', value:'keep'}, {label:'✅ 已吃完', value:'eat', cls:'primary'}]});
-    if(a === 'eat') finishItem(it.id, 'eaten');
+    if(a === 'eat') finishItem(it.id, 'eaten', true);
   }
   return true;
 }
@@ -1766,11 +1766,15 @@ function moveItem(id, zid, fromDrag){
   toast(n > z.cap ? `📦 已移到 ${z.short}（已超過建議容量 ${z.cap} 件）` : `📦 ${it.name} 已移到 ${z.short}`, {type:n > z.cap ? 'warn' : ''});
   if(fromDrag) flashCard(id, false);
 }
-async function finishItem(id, kind){
+/** 吃完／丟棄：都會先確認。confirmed＝呼叫的地方已經問過了（例如減量到 0 時問過「用完了嗎？」），不再重複問 */
+async function finishItem(id, kind, confirmed){
   const it = findItem(id); if(!it || it.deleted) return;
-  if(kind === 'discarded'){
-    const ok = await ask({title:`丟棄「${it.name}」？`, msg:'會從冰箱移除，並寫入更動紀錄。',
-      buttons:[{label:'取消', value:false}, {label:'🗑️ 確定丟棄', value:true, cls:'danger-solid'}]});
+  if(!confirmed){
+    const ok = kind === 'discarded'
+      ? await ask({title:`丟棄「${it.name}」？`, msg:'會從冰箱移除，並寫入更動紀錄。',
+          buttons:[{label:'取消', value:false}, {label:'🗑️ 確定丟棄', value:true, cls:'danger-solid'}]})
+      : await ask({title:`「${it.name}」吃完了嗎？`, msg:'會從冰箱移除，並寫入更動紀錄。',
+          buttons:[{label:'還沒', value:false}, {label:'✅ 吃完了', value:true, cls:'primary'}]});
     if(!ok) return;
   }
   it.deleted = true; it.deletedAt = nowISO(); it.removeReason = kind; touch(it);
@@ -1985,7 +1989,7 @@ function initLogPanel(){
             <span class="eg warn">⚠️ 新的東西一定要從「採買入庫」加，不要點舊的食材去改名字，不然舊的會不見（改名字時系統也會再問你一次）</span></li>
           <li><b>✂️ 用掉一些</b>：點那樣食材 → 按「−1」、「−0.5」或「剩一半」，按一下就算一次，不用存檔。按完下面會出現綠色的「已減少 4 → 3」，就是有記下來了。
             <span class="eg">例：1 顆高麗菜煮了 3/4 → 按「自訂」→「用掉多少」填 0.75 → 確定，剩 0.25 顆</span></li>
-          <li><b>✅ 吃完、丟掉</b>：點食材 → 按「已吃完」或「已丟棄」。按錯了，馬上按下方跳出來的「復原」。</li>
+          <li><b>✅ 吃完、丟掉</b>：點食材 → 按「已吃完」或「已丟棄」，系統會再問一次，按「吃完了」或「確定丟棄」才算數。按錯了，馬上按下方跳出來的「復原」。</li>
           <li><b>📦 換位置</b>：點食材 → 在「移到」選新的位置。</li>
           <li><b>✏️ 改資料</b>：點食材 → 「編輯詳細資料」→ 改完按「💾 儲存變更」，看到「已儲存修改」再按「好」。改到一半想離開，按右上角 ✕，沒存的話系統會問你要不要存起來。</li>
           <li><b>🛒 要買的東西</b>：按「補貨清單」打名稱加入，買到後點左邊的方框打勾。</li>
