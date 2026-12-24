@@ -361,7 +361,8 @@ body.is-dragging,body.is-dragging *{user-select:none;-webkit-user-select:none;cu
 .qty-btns.n5{grid-template-columns:repeat(3,1fr)}
 .qty-btns.n5 .qcustom{grid-column:span 2}
 .qcustom{background:#fff!important;color:var(--ink)!important;border-color:var(--line)!important}
-.qty-tip{font-size:12px;color:var(--muted);margin:8px 0 0;text-align:center}
+.qty-tip{font-size:15px;font-weight:700;color:#5e3c00;background:#fff3c4;border-radius:10px;padding:8px 10px;margin:0 0 10px;text-align:center;line-height:1.45}
+.qty-result small{display:block;font-size:14px;font-weight:700;margin-top:2px}
 .qty-result{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--fresh-bg);color:var(--fresh);font-weight:800;font-size:16px;text-align:center}
 .qty-result.pop{animation:qtyPop .5s}
 @keyframes qtyPop{0%{transform:scale(.92);opacity:.3}60%{transform:scale(1.04)}100%{transform:none;opacity:1}}
@@ -1553,9 +1554,9 @@ function sheetTopHTML(it){
   <div class="sh-meta">最後更動：${actorEmo(it.actor)} ${esc(it.actor)}・${fmtTime(it.updatedAt)}　｜　購買 ${md(it.buyDate)}</div>
   <section class="sh-qty">
     <div class="qty-now"><small>目前數量</small><b>${fmtQty(it.qty)}</b><span>${esc(it.unit)}</span></div>
+    <p class="qty-tip">👆 按一下就自動存好，不用另外存檔</p>
     <div class="qty-btns n${btns.length}">${btns.map(([k, l]) => `<button class="qbtn ${k === 'custom' ? 'qcustom' : ''}" data-act="qty" data-mode="${k}" ${it.qty <= 0 && k !== 'custom' ? 'disabled' : ''}>${l}</button>`).join('')}</div>
-    ${qm ? `<div class="qty-result ${Date.now() - qm.at < 800 ? 'pop' : ''}" role="status">${esc(qm.text)}</div>` : ''}
-    <p class="qty-tip">按一下就馬上生效（不用存檔），每按一下算一次</p>
+    ${qm ? `<div class="qty-result ${Date.now() - qm.at < 800 ? 'pop' : ''}" role="status">${esc(qm.text)}<small>💾 已經自動存好了</small></div>` : ''}
   </section>
   <div class="sh-row"><button class="toggle ${it.opened ? 'on' : ''}" data-act="toggleOpened" aria-pressed="${it.opened}">${it.opened ? '🟠 已開封（點一下取消）' : '⚪ 標記為已開封'}</button></div>
   ${restock}
@@ -1997,7 +1998,7 @@ function initLogPanel(){
             <span class="eg">例：買了 2 盒豆腐 → 名稱「豆腐」、數量「2」、單位「盒」，到期日看包裝直接選</span>
             <span class="eg">到期日選好之後，如果又按了「+7 天」，系統會先問你要不要改，不會偷偷改掉</span>
             <span class="eg warn">⚠️ 新的東西一定要從「採買入庫」加，不要點舊的食材去改名字，不然舊的會不見（改名字時系統也會再問你一次）</span></li>
-          <li><b>✂️ 用掉一些</b>：點那樣食材 → 按「−1」、「−0.5」或「剩一半」，按一下就算一次，不用存檔。按完下面會出現綠色的「已減少 4 → 3」，就是有記下來了。
+          <li><b>✂️ 用掉一些</b>：點那樣食材 → 按「−1」、「−0.5」或「剩一半」，按一下就算一次，不用存檔。按完下面會出現綠色的「已減少 4 → 3・已經自動存好了」，不用再找存檔的按鈕。
             <span class="eg">例：1 顆高麗菜煮了 3/4 → 按「自訂」→「用掉多少」填 0.75 → 確定，剩 0.25 顆</span></li>
           <li><b>✅ 吃完、丟掉</b>：點食材 → 按「已吃完」或「已丟棄」，系統會再問一次，按「吃完了」或「確定丟棄」才算數。按錯了，馬上按下方跳出來的「復原」。</li>
           <li><b>📦 換位置</b>：點食材 → 在「移到」選新的位置。</li>
