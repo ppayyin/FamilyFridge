@@ -434,6 +434,13 @@ details.sh-edit[open] summary::after{content:'▴'}
 
 /* 紀錄 */
 .hlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.hsearch{position:relative;margin:0 0 8px}
+.hsearch input{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 46px 0 12px;background:#fff;font-size:16px;-webkit-appearance:none;appearance:none}
+.hsearch input::-webkit-search-cancel-button{display:none}
+.hsearch input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.hs-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;color:var(--muted);font-size:16px;font-weight:700}
+.hs-info{font-size:12.5px;color:var(--ink2);margin:0 0 8px;line-height:1.5}
+.hlist mark{background:#ffe08a;color:inherit;border-radius:3px;padding:0 1px}
 .hrow{background:#fff;border-radius:12px;padding:8px 12px;box-shadow:var(--shadow);font-size:13px}
 .h1{display:flex;flex-wrap:wrap;gap:4px;align-items:center;color:var(--ink2)}
 .h1 time{font-variant-numeric:tabular-nums}
@@ -966,7 +973,7 @@ const store = CLOUD ? new FirestoreAdapter(window.FIREBASE_CONFIG) : new LocalSt
 let S = null; // 共用資料
 const UI = {
   actor:'媽媽', doors:{}, view:'fridge', panel:'add',
-  filter:null, query:'', remindCollapsed:false, histPage:0,
+  filter:null, query:'', remindCollapsed:false, histPage:0, histQ:'',
   autoOpen:new Set(), sheetItemId:null,
   isAdmin:false, email:'', sync:'ok', members:[], histExtra:[], histHasMore:false, renderPending:false
 };
@@ -1778,7 +1785,7 @@ async function finishItem(id, kind, confirmed){
     if(!ok) return;
   }
   it.deleted = true; it.deletedAt = nowISO(); it.removeReason = kind; touch(it);
-  log(kind === 'eaten' ? '吃完' : '丟棄', it.name, `${fmtQty(it.qty)} ${it.unit}・${ZMAP[it.zone].short}`);
+  log(kind === 'eaten' ? '吃完' : '丟棄', it.name, `${fmtQty(it.qty)} ${it.unit}・${ZMAP[it.zone].short}・到期 ${md(it.expDate)}`);
   closeSheet();
   commit();
   const actions = [{label:'復原', fn:() => undoFinish(it)}];
@@ -1938,6 +1945,9 @@ function initLogPanel(){
   $('#panel-log').innerHTML = `
     <h2>📋 更動紀錄</h2>
     <p class="who">全家的每一筆操作都會記錄下來（每頁 ${PER_PAGE} 筆）</p>
+    <div class="hsearch"><input type="search" id="histQ" placeholder="🔍 搜尋紀錄：食材、家人、動作、日期" autocomplete="off" enterkeyhint="search" aria-label="搜尋紀錄">
+      <button type="button" class="hs-x" data-act="histClear" aria-label="清除搜尋" hidden>✕</button></div>
+    <p class="hs-info" id="histInfo" hidden></p>
     <ul class="hlist" id="histList"></ul>
     <div class="pager" id="histPager"></div>
     <div id="histMore"></div>
@@ -1998,9 +2008,10 @@ function initLogPanel(){
             <span class="eg">想知道家人放了什麼、吃完什麼，再勾「即時通知」。約 5～10 分鐘內會通知你，自己做的不會通知自己；晚上 11 點到早上 8 點不會響，早上一次告訴你</span>
             <span class="eg">iPhone 要先在 Safari 按下方「分享」⬆️ →「加入主畫面」，之後都從主畫面的冰箱圖示打開</span></li>
         </ol>
-        <p class="guide-foot">改了什麼，畫面會自動更新；誰做了什麼，都記在這一頁上方的紀錄裡。</p>
+        <p class="guide-foot">改了什麼，畫面會自動更新；誰做了什麼，都記在這一頁上方的紀錄裡。想找以前的紀錄，在上面的搜尋框打食材名稱、家人或日期（例如「鮮奶」「12/20」）。</p>
       </details>
     </section>`;
+  $('#histQ').addEventListener('input', e => { UI.histQ = e.target.value; UI.histPage = 0; renderHistory(); });
   $('#memberForm').addEventListener('submit', async e => {
     e.preventDefault();
     const ok = await addMember($('#mEmail').value, $('#mRole').value);
@@ -2011,21 +2022,37 @@ function allHistory(){
   const seen = new Set(S.history.map(h => h.id));
   return S.history.concat(UI.histExtra.filter(h => !seen.has(h.id)));
 }
+/** 搜尋：空白隔開的每個關鍵字都要符合（不分大小寫、全半形）；回傳 {list, re}，re 用來把符合的字標黃 */
+function searchHistory(all){
+  const raw = String(UI.histQ || '').trim().split(/\s+/).filter(Boolean);
+  if(!raw.length) return {list:all, re:null};
+  const keys = raw.map(norm).filter(Boolean);
+  const list = all.filter(h => {
+    const hay = norm(`${h.actor} ${h.action} ${h.name} ${h.detail} ${fmtTime(h.at)}`);
+    return keys.every(k => hay.includes(k));
+  });
+  const re = new RegExp(`(${raw.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+  return {list, re};
+}
+const hl = (text, re) => re ? String(text ?? '').split(re).map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join('') : esc(text);
 function renderHistory(){
-  const list = allHistory(), total = list.length;
+  const all = allHistory(), {list, re} = searchHistory(all), total = list.length;
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   UI.histPage = Math.min(Math.max(0, UI.histPage), pages - 1);
   const rows = list.slice(UI.histPage * PER_PAGE, (UI.histPage + 1) * PER_PAGE);
   $('#histList').innerHTML = rows.length ? rows.map(h => `
     <li class="hrow">
-      <div class="h1"><time>${fmtTime(h.at)}</time><span class="sep">｜</span><span>${actorEmo(h.actor)} ${esc(h.actor)}</span><span class="sep">｜</span><b class="hact ${ACTION_CLASS[h.action] || ''}">${esc(h.action)}</b></div>
-      <div class="h2l"><b>${esc(h.name)}</b>${h.detail ? `<span class="sep">｜</span><span>${esc(h.detail)}</span>` : ''}</div>
-    </li>`).join('') : `<li class="empty">還沒有任何紀錄</li>`;
+      <div class="h1"><time>${hl(fmtTime(h.at), re)}</time><span class="sep">｜</span><span>${actorEmo(h.actor)} ${hl(h.actor, re)}</span><span class="sep">｜</span><b class="hact ${ACTION_CLASS[h.action] || ''}">${hl(h.action, re)}</b></div>
+      <div class="h2l"><b>${hl(h.name, re)}</b>${h.detail ? `<span class="sep">｜</span><span>${hl(h.detail, re)}</span>` : ''}</div>
+    </li>`).join('') : `<li class="empty">${re ? `找不到符合「${esc(UI.histQ.trim())}」的紀錄` : '還沒有任何紀錄'}</li>`;
   $('#histPager').innerHTML = pages > 1 ? `
     <button data-act="histPage" data-d="-1" ${UI.histPage === 0 ? 'disabled' : ''} aria-label="上一頁">‹</button>
     <span>第 ${UI.histPage + 1} / ${pages} 頁・共 ${total} 筆</span>
     <button data-act="histPage" data-d="1" ${UI.histPage >= pages - 1 ? 'disabled' : ''} aria-label="下一頁">›</button>` : (total ? `<span>共 ${total} 筆</span>` : '');
   const more = CLOUD && (UI.histExtra.length ? UI.histHasMore : store.hasMoreHistory);
+  $('.hs-x').hidden = !UI.histQ;
+  $('#histInfo').hidden = !re;
+  if(re) $('#histInfo').textContent = `找到 ${total} 筆` + (more ? `（只搜尋已載入的 ${all.length} 筆，更早的紀錄請按最下面「載入更早的紀錄」）` : '');
   $('#histMore').innerHTML = more && UI.histPage >= pages - 1
     ? `<button class="btn block" data-act="loadOlder">⬇️ 載入更早的紀錄</button>` : '';
 
@@ -2490,6 +2517,7 @@ const ACTIONS = {
   shopDel: a => shopDel(a.dataset.id),
   shopClear: () => shopClear(),
   histPage: a => { UI.histPage += +a.dataset.d; renderHistory(); $('#panel-log').scrollIntoView({block:'start'}); },
+  histClear: () => { UI.histQ = ''; $('#histQ').value = ''; UI.histPage = 0; renderHistory(); $('#histQ').focus(); },
   export: () => exportJSON(),
   import: () => $('#importFile').click(),
   demo: () => loadDemo(),
