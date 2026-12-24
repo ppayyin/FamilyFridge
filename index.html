@@ -67,7 +67,8 @@ h2,h3{margin:0}
 .panel{display:none}
 body[data-panel="add"] #panel-add,
 body[data-panel="shop"] #panel-shop,
-body[data-panel="log"] #panel-log{display:block}
+body[data-panel="log"] #panel-log,
+body[data-panel="guide"] #panel-guide{display:block}
 @media (max-width:899px){
   body:not([data-view="fridge"]) #col-fridge{display:none}
   body[data-view="fridge"] #col-panel{display:none}
@@ -518,13 +519,19 @@ body.gated .app-head,body.gated main,body.gated .bottom-nav{display:none!importa
 .mform input{grid-column:1/-1;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:#fff}
 .mform input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 #histMore{margin:0 0 10px}
-.guide summary{font-size:16px;font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}
-.guide summary::-webkit-details-marker{display:none}
-.guide summary::after{content:'▾';margin-left:auto;color:var(--muted)}
-.guide details[open] summary::after{content:'▴'}
-.guide ol{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
-.guide li{font-size:15.5px;line-height:1.6}
-.guide .eg{display:block;font-size:14px;color:var(--ink2);background:#f6f4ef;border-radius:8px;padding:6px 10px;margin-top:4px}
+.guide-btn{margin:0 0 12px;min-height:52px;font-size:17px;font-weight:800;background:#fff3c4;border-color:#e8cf7a;color:#5e3c00}
+.guide-back{margin:0 0 10px;min-height:48px;font-weight:700}
+.gb-w{display:none}
+@media (min-width:900px){.gb-n{display:none}.gb-w{display:inline}}
+.guide{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.gitem{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.gitem summary{font-size:17px;font-weight:800;cursor:pointer;min-height:52px;padding:0 14px;display:flex;align-items:center;list-style:none}
+.gitem summary::-webkit-details-marker{display:none}
+.gitem summary::after{content:'▾';margin-left:auto;color:var(--muted)}
+.gitem[open] summary::after{content:'▴'}
+.gitem[open] summary{background:#faf6ea}
+.gbody{padding:8px 14px 14px;font-size:15.5px;line-height:1.7}
+.guide .eg{display:block;font-size:14px;color:var(--ink2);background:#f6f4ef;border-radius:8px;padding:6px 10px;margin-top:6px}
 .guide .eg.warn{background:var(--soon-bg);color:#6b4300}
 .guide-foot{font-size:13.5px!important;margin:12px 0 0!important}
 
@@ -580,6 +587,7 @@ body.gated .app-head,body.gated main,body.gated .bottom-nav{display:none!importa
     <div class="panel" id="panel-add"></div>
     <div class="panel" id="panel-shop"></div>
     <div class="panel" id="panel-log"></div>
+    <div class="panel" id="panel-guide"></div>
   </section>
 </main>
 
@@ -1313,8 +1321,8 @@ function renderFridge(){
 function renderNav(){
   const n = activeShop().length;
   $$('[data-shopcnt]').forEach(b => { b.textContent = n; b.hidden = n === 0; });
-  $$('.bottom-nav [data-act="nav"]').forEach(b => b.classList.toggle('on', b.dataset.view === UI.view));
-  $$('.panel-tabs [data-act="nav"]').forEach(b => b.classList.toggle('on', b.dataset.view === UI.panel));
+  $$('.bottom-nav [data-act="nav"]').forEach(b => b.classList.toggle('on', b.dataset.view === (UI.view === 'guide' ? 'log' : UI.view)));
+  $$('.panel-tabs [data-act="nav"]').forEach(b => b.classList.toggle('on', b.dataset.view === (UI.panel === 'guide' ? 'log' : UI.panel)));
 }
 
 function setView(v){
@@ -1950,6 +1958,7 @@ async function shopClear(){
 const PER_PAGE = 5;   // 更動紀錄每頁筆數
 function initLogPanel(){
   $('#panel-log').innerHTML = `
+    <button class="btn block guide-btn" data-act="nav" data-view="guide">📖 使用說明</button>
     <h2>📋 更動紀錄</h2>
     <p class="who">全家的每一筆操作都會記錄下來（每頁 ${PER_PAGE} 筆）</p>
     <div class="hsearch"><input type="search" id="histQ" placeholder="🔍 搜尋紀錄：食材、家人、動作、日期" autocomplete="off" enterkeyhint="search" aria-label="搜尋紀錄">
@@ -1994,36 +2003,38 @@ function initLogPanel(){
         </select>
       </label>
     </section>
-    <section class="mgmt guide" id="guideBox">
-      <details>
-        <summary>📖 使用說明</summary>
-        <ol>
-          <li><b>🧊 看冰箱</b>：點門或抽屜就會打開，再點一次關上。
-            <span class="eg">🟢 綠色＝新鮮　🟡 黃色＝快過期　🔴 紅色＝過期了</span></li>
-          <li><b>➕ 買東西回來</b>：按下面的「採買入庫」→ 點常見食材或自己打名稱 → 按「儲存」，看到大大的「已放進冰箱」再按「好」，就放好了。
-            <span class="eg">例：買了 2 盒豆腐 → 名稱「豆腐」、數量「2」、單位「盒」，到期日看包裝直接選</span>
-            <span class="eg">到期日選好之後，如果又按了「+7 天」，系統會先問你要不要改，不會偷偷改掉</span>
-            <span class="eg warn">⚠️ 新的東西一定要從「採買入庫」加，不要點舊的食材去改名字，不然舊的會不見（改名字時系統也會再問你一次）</span></li>
-          <li><b>✂️ 用掉一些</b>：點那樣食材 → 按「−1」、「−0.5」或「剩一半」，按一下就算一次，不用存檔。按完下面會出現綠色的「已減少 4 → 3・已經自動存好了」，不用再找存檔的按鈕。
-            <span class="eg">例：1 顆高麗菜煮了 3/4 → 按「自訂」→「用掉多少」填 0.75 → 確定，剩 0.25 顆</span></li>
-          <li><b>✅ 吃完、丟掉</b>：點食材 → 按「已吃完」或「已丟棄」，系統會再問一次，按「吃完了」或「確定丟棄」才算數。按錯了，馬上按下方跳出來的「復原」。</li>
-          <li><b>📦 換位置</b>：點食材 → 在「移到」選新的位置。</li>
-          <li><b>✏️ 改資料</b>：點食材 → 「編輯詳細資料」→ 改完按「💾 儲存變更」，看到「已儲存修改」再按「好」。改到一半想離開，按右上角 ✕，沒存的話系統會問你要不要存起來。</li>
-          <li><b>🛒 要買的東西</b>：按「補貨清單」打名稱加入，買到後點左邊的方框打勾。</li>
-          <li><b>⚠️ 最上面的提醒</b>：快過期的東西會排在最上面，點它就能處理。</li>
-          <li><b>🔔 通知</b>：在這一頁「通知」按「開啟通知」→ 跳出問題時按「允許」，每天下午 5 點會提醒哪些東西快過期。
-            <span class="eg">想知道家人放了什麼、吃完什麼，再勾「即時通知」。約 5～10 分鐘內會通知你，自己做的不會通知自己；晚上 11 點到早上 8 點不會響，早上一次告訴你</span>
-            <span class="eg">iPhone 要先在 Safari 按下方「分享」⬆️ →「加入主畫面」，之後都從主畫面的冰箱圖示打開</span></li>
-        </ol>
-        <p class="guide-foot">改了什麼，畫面會自動更新；誰做了什麼，都記在這一頁上方的紀錄裡。「吃完」和「丟棄」的紀錄會寫上那樣食材原本的到期日，想知道它是哪天到期的，直接看紀錄就好。想找以前的紀錄，在上面的搜尋框打食材名稱、家人或日期（例如「鮮奶」「12/20」），可以一次打好幾個字，找到的字會標黃色。</p>
-      </details>
-    </section>`;
+    `;
   $('#histQ').addEventListener('input', e => { UI.histQ = e.target.value; UI.histPage = 0; renderHistory(); });
   $('#memberForm').addEventListener('submit', async e => {
     e.preventDefault();
     const ok = await addMember($('#mEmail').value, $('#mRole').value);
     if(ok) $('#mEmail').value = '';
   });
+}
+function initGuidePanel(){
+  $('#panel-guide').innerHTML = `
+    <button class="btn block guide-back" data-act="guideBack">← <span class="gb-n">回冰箱</span><span class="gb-w">回更動紀錄</span></button>
+    <h2>📖 使用說明</h2>
+    <p class="who">點下面的標題，看那一項怎麼做</p>
+    <div class="guide">
+        <details class="gitem"><summary>🧊 看冰箱</summary><div class="gbody">點門或抽屜就會打開，再點一次關上。
+            <span class="eg">🟢 綠色＝新鮮　🟡 黃色＝快過期　🔴 紅色＝過期了</span></div></details>
+        <details class="gitem"><summary>➕ 買東西回來</summary><div class="gbody">按下面的「採買入庫」→ 點常見食材或自己打名稱 → 按「儲存」，看到大大的「已放進冰箱」再按「好」，就放好了。
+            <span class="eg">例：買了 2 盒豆腐 → 名稱「豆腐」、數量「2」、單位「盒」，到期日看包裝直接選</span>
+            <span class="eg">到期日選好之後，如果又按了「+7 天」，系統會先問你要不要改，不會偷偷改掉</span>
+            <span class="eg warn">⚠️ 新的東西一定要從「採買入庫」加，不要點舊的食材去改名字，不然舊的會不見（改名字時系統也會再問你一次）</span></div></details>
+        <details class="gitem"><summary>✂️ 用掉一些</summary><div class="gbody">點那樣食材 → 按「−1」、「−0.5」或「剩一半」，按一下就算一次，不用存檔。按完下面會出現綠色的「已減少 4 → 3・已經自動存好了」，不用再找存檔的按鈕。
+            <span class="eg">例：1 顆高麗菜煮了 3/4 → 按「自訂」→「用掉多少」填 0.75 → 確定，剩 0.25 顆</span></div></details>
+        <details class="gitem"><summary>✅ 吃完、丟掉</summary><div class="gbody">點食材 → 按「已吃完」或「已丟棄」，系統會再問一次，按「吃完了」或「確定丟棄」才算數。按錯了，馬上按下方跳出來的「復原」。</div></details>
+        <details class="gitem"><summary>📦 換位置</summary><div class="gbody">點食材 → 在「移到」選新的位置。</div></details>
+        <details class="gitem"><summary>✏️ 改資料</summary><div class="gbody">點食材 → 「編輯詳細資料」→ 改完按「💾 儲存變更」，看到「已儲存修改」再按「好」。改到一半想離開，按右上角 ✕，沒存的話系統會問你要不要存起來。</div></details>
+        <details class="gitem"><summary>🛒 要買的東西</summary><div class="gbody">按「補貨清單」打名稱加入，買到後點左邊的方框打勾。</div></details>
+        <details class="gitem"><summary>⚠️ 最上面的提醒</summary><div class="gbody">快過期的東西會排在最上面，點它就能處理。</div></details>
+        <details class="gitem"><summary>🔔 通知</summary><div class="gbody">到「更動紀錄」頁下方的「通知」按「開啟通知」→ 跳出問題時按「允許」，每天下午 5 點會提醒哪些東西快過期。
+            <span class="eg">想知道家人放了什麼、吃完什麼，再勾「即時通知」。約 5～10 分鐘內會通知你，自己做的不會通知自己；晚上 11 點到早上 8 點不會響，早上一次告訴你</span>
+            <span class="eg">iPhone 要先在 Safari 按下方「分享」⬆️ →「加入主畫面」，之後都從主畫面的冰箱圖示打開</span></div></details>
+    </div>
+    <p class="guide-foot">改了什麼，畫面會自動更新；誰做了什麼，都記在「更動紀錄」頁的紀錄裡。「吃完」和「丟棄」的紀錄會寫上那樣食材原本的到期日，想知道它是哪天到期的，直接看紀錄就好。想找以前的紀錄，在「更動紀錄」頁上方的搜尋框打食材名稱、家人或日期（例如「鮮奶」「12/20」），可以一次打好幾個字，找到的字會標黃色。</p>`;
 }
 function allHistory(){
   const seen = new Set(S.history.map(h => h.id));
@@ -2511,6 +2522,7 @@ const ACTIONS = {
   remindToggle: () => { UI.remindCollapsed = !UI.remindCollapsed; store.setPref('remindCollapsed', UI.remindCollapsed); renderReminders(); },
   openItem: a => openItemSheet(a.dataset.id),
   nav: a => setView(a.dataset.view),
+  guideBack: () => setView(isWide() ? 'log' : 'fridge'),
   closeSheet: () => requestCloseSheet(),
   qty: a => adjustQty(a.dataset.mode),
   toggleOpened: () => toggleOpened(),
@@ -2671,7 +2683,7 @@ async function init(){
     $('.brand p').textContent += '｜單機模式';
   }
   S = normalizeState({});
-  buildFridge(); initAddPanel(); initShopPanel(); initLogPanel();
+  buildFridge(); initAddPanel(); initShopPanel(); initLogPanel(); initGuidePanel();
   setView('fridge');
   registerSW();
 
